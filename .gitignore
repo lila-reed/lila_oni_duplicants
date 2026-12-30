@@ -1,0 +1,7 @@
+/bin/
+/obj/
+/.work/
+/node_modules/
+/.tools/*
+!/.tools/.gitignore
+*.user

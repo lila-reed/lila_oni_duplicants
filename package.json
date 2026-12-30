@@ -1,0 +1,9 @@
+{
+  "name": "lila-oni-duplicants",
+  "private": true,
+  "scripts": {
+    "art": "node scripts/make_art.cjs",
+    "test": "node --test scripts/art.test.cjs"
+  },
+  "devDependencies": { "sharp": "0.35.6" }
+}
