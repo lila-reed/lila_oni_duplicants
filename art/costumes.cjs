@@ -144,7 +144,22 @@ function hair(i, pose, hat = false) {
     ),
   ).join('');
   const side = [tail, tail, fin, tail, tail, pony, tail, fin, short, braid, pony][i];
-  let out = side;
+  // Keep side locks clear of the eyes while extending the rear silhouette.
+  const long = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10].includes(i);
+  const extension = long
+    ? path(
+        'M-74 -21C-123 6 -95 111 -142 151Q-165 170 -139 197Q-145 178 -121 171Q-137 207 -99 219Q-115 199 -91 177Q-72 166 -76 133L-53 34Z',
+        fill,
+        4,
+      ) + path('M-94 77Q-95 131 -126 158M-93 147Q-118 177 -112 190', 'none', 2.8)
+    : '';
+  let out = extension + side;
+  if (pose === 0 && long && i !== 5 && i !== 10)
+    out += path(
+      'M67 -6Q96 13 96 69Q94 132 116 146Q99 148 91 134Q105 160 86 169Q91 158 79 133Q68 100 75 44Z',
+      fill,
+      4,
+    );
   if (pose === 1 || i === 5) out += at(0, 0, pose === 1 ? 0.91 : 0.82, mirror(side));
   if (i === 3)
     out += pair(oval(-84, -6, 25, 28, t) + path('M-91 5Q-107 -17 -82 -21Q-61 -19 -76 -4', 'none', 3));
@@ -166,6 +181,15 @@ function hair(i, pose, hat = false) {
   out +=
     path('M-76 5Q-59 -29 -30 -33L-46 -19L-28 -21Q-58 -10 -76 5Z', '#ffffff88', 0) +
     path('M-13 -44Q-47 -39 -54 -10M-78 24L-73 43', 'none', 3);
+  out += path(
+    'M-65 -22Q-39 -46 0 -40Q-22 -36 -28 -23L-31 -30Q-46 -20 -65 -22ZM7 -42Q41 -40 57 -20L32 -28L33 -22Z',
+    '#ffffff5e',
+    0,
+  );
+  out += path('M-39 -12Q-33 0 -30 1M11 -33Q15 -17 29 -11M52 -16L58 -6', 'none', 2).replace(
+    'stroke-width',
+    'stroke-opacity=".47" stroke-width',
+  );
   if (!hat) {
     if ([0, 2, 3, 8].includes(i)) out += path('M-10 -47Q-30 -99 13 -93Q35 -91 26 -72Q15 -92 -10 -47Z', c, 4);
     out += ornament(i, c, '#' + accent);
@@ -178,54 +202,7 @@ function hair(i, pose, hat = false) {
     '"/><stop offset="1" stop-color="' +
     t +
     '"/></linearGradient></defs>';
-  return defs + at(pose === 2 ? -18 : 0, 0, pose === 2 ? 0.93 : 1, out);
-}
-function clothes(i, kind, frame) {
-  const [, , , , shirt, accent, lapel] = crew[i],
-    c = '#' + shirt,
-    t = '#' + accent,
-    l = '#' + lapel;
-  if (kind === 'neck') {
-    return (
-      path('M5 23Q52 37 94 16L90 74Q48 97 10 71Z', i === 6 ? t : l, 8) +
-      path('M32 34L38 75M64 35L63 76', 'none', 4)
-    );
-  }
-  if (kind === 'belt') {
-    return (
-      path('M5 18Q50 31 95 16L95 75Q53 91 5 75Z', l, 7) +
-      oval(57, 51, 17, 32, t, 5) +
-      at(57, 51, 0.49, star(white))
-    );
-  }
-  if (kind === 'pelvis') {
-    return (
-      path('M17 8L80 8L99 82Q53 100 2 82Z', c, 6) +
-      path('M6 69Q54 85 94 69L98 83Q54 100 2 83Z', l, 5) +
-      path('M29 35L22 68M73 37L80 68M46 45L46 69', 'none', 3)
-    );
-  }
-  if (kind === 'cuff')
-    return (
-      path('M9 19L89 12L95 77L9 91Z', l, 9) + path('M12 57L91 46', 'none', 5) + oval(58, 49, 10, 10, t, 4)
-    );
-  if (kind !== 'torso') {
-    return (
-      path('M14 86Q5 0 50 3Q97 0 86 87Z', c, 9) +
-      path('M13 69L87 69L88 91Q50 102 12 91Z', l, 8) +
-      path('M22 60H78', t, 5)
-    );
-  }
-  const button = oval(50, 52, 7, 7, t, 4);
-  let out =
-    path('M6 85L13 25Q50 -16 87 25L94 85Q54 107 6 85Z', c, 7) +
-    path('M7 76Q50 86 92 76L94 89Q50 102 6 89Z', l, 5);
-  if (frame === 1 || frame === 4 || frame === 11 || frame === 21) return out + at(50, 43, 0.62, star(t));
-  out += path('M16 22L37 10L50 27L64 10L84 22L65 44L50 34L34 44Z', l, 4);
-  if (i === 6) return out + path('M11 18Q44 32 86 16L89 30L71 37L87 72L66 68L55 40L10 33Z', t, 4);
-  if ([0, 3, 5, 9].includes(i))
-    return out + path('M50 30V77', 'none', 4) + at(50, 41, 0.58, star(t)) + oval(50, 69, 4, 4, t, 2);
-  return out + at(50, 33, 0.62, bow(t)) + button + oval(50, 69, 5, 5, t, 3);
+  return defs + at(pose === 2 ? -18 : 0, 0, pose === 2 ? 0.99 : 1.08, out);
 }
 function svg(width, height, view, content) {
   return (
@@ -242,4 +219,4 @@ function svg(width, height, view, content) {
     '</g></svg>'
   );
 }
-module.exports = { crew, hair, clothes, svg, at, oval, path };
+module.exports = { crew, hair, svg, at, oval, path, star, bow, mirror };

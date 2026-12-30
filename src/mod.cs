@@ -128,6 +128,7 @@ namespace Lila.OniDuplicants
         private static void Postfix(MinionIdentity __instance)
         {
             if (__instance.nameStringKey?.StartsWith("LILA_", StringComparison.Ordinal) != true) return;
+            Chibi.Apply(__instance.GetComponent<Accessorizer>());
             var equipped = __instance.GetComponent<Accessorizer>().GetAccessories()
                 .Select(a => a.Get()?.Id).Where(id => id != null && id.Contains("_8171"));
             Debug.Log("[Lila.OniDuplicants] Spawned " + __instance.nameStringKey + " " + string.Join(", ", equipped));

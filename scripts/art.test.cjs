@@ -18,11 +18,17 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
   const b = fs.readFileSync(dir + '_build.bytes');
   assert.equal(b.toString('ascii', 0, 4), 'BILD');
   assert.equal(b.readInt32LE(4), 10);
-  assert.equal(b.readInt32LE(8), 99);
-  assert.equal(b.readInt32LE(12), 1133);
+  assert.equal(b.readInt32LE(8), 159);
+  assert.equal(b.readInt32LE(12), 1935);
   const expected = new Map();
   for (let i = 0; i < 11; i++) {
     for (const [part, n] of Object.entries({
+      ...(i ? {} : { hand_paint: 64, mouth: 55, blink: 1, arm_lower: 3, arm_upper: 8 }),
+      headshape: 4,
+      eyes: 45,
+      leg: 4,
+      leg_skin: 4,
+      foot: 4,
       belt: 27,
       pelvis: 27,
       cuff: 3,
@@ -37,7 +43,7 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
     }
   }
   let p = 20 + b.readInt32LE(16);
-  for (let j = 0; j < 99; j++) {
+  for (let j = 0; j < 159; j++) {
     const key = b.readInt32LE(p),
       n = b.readInt32LE(p + 16);
     assert.equal(n, expected.get(key));
@@ -51,12 +57,12 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
         assert.ok(u >= 0 && u <= 1);
       }
       if (n === 3 && b.readFloatLE(p + 20) > 200) {
-        assert.equal(b.readFloatLE(p + 20), 344);
-        assert.ok(Math.abs(b.readFloatLE(p + 16) - 24) < 0.01);
+        assert.equal(b.readFloatLE(p + 20), 360);
+        assert.ok(Math.abs(b.readFloatLE(p + 16) - 60) < 0.01);
       }
     }
   }
   assert.equal(expected.size, 0);
   assert.equal(fs.readFileSync(dir + '_anim.bytes').toString('ascii', 0, 4), 'ANIM');
-  assert.equal((await sharp(dir + '.png').metadata()).width, 2048);
+  assert.equal((await sharp(dir + '.png').metadata()).width, 4096);
 });
