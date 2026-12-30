@@ -5,7 +5,7 @@ const fs = require('node:fs'),
 const { hair, locks, raisedFringe, backLocks } = require('../art/hair.cjs');
 const { expandBuild, hash, inkBounds, frameBox } = require('./atlas.cjs');
 const { crew, svg, at } = require('../art/costumes.cjs');
-const { head, sockets, mouth, cheek, glove } = require('../art/faces.cjs');
+const { head, sockets, mouth, profileMouth, cheek, glove } = require('../art/faces.cjs');
 const { outfit, attachment } = require('../art/outfits.cjs');
 const { badge } = require('../art/equipment.cjs');
 const { bust, model } = require('../art/preview.cjs');
@@ -17,7 +17,7 @@ const offsets = [-2, -5, 3, -6, 7, 1, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 
 const repeated = (n, ...dims) => Array(n).fill(dims);
 const poses = {
   equipment: repeated(3, 0, 0, 64, 64),
-  wings: repeated(1, 0, -60, 296, 152),
+  wings: repeated(1, 0, -60, 324, 152),
   tail: repeated(1, 0, -14, 368, 160),
   headshape: repeated(4, 6, -31, 376, 364),
   helmet: repeated(4, 6, -31, 376, 364),
@@ -80,7 +80,7 @@ poses.leg_skin = poses.leg;
 const shared = new Set(['equipment', 'hand_paint', 'arm_lower', 'arm_upper']);
 const views = {
   equipment: '-32 -32 64 64',
-  wings: '-148 -136 296 152',
+  wings: '-162 -136 324 152',
   tail: '-184 -94 368 160',
   hair: '-188 -124 376 400',
   hat_hair: '-188 -124 376 400',
@@ -123,14 +123,15 @@ function render(i, part, f) {
       return lengths + head(i, f) + (f === 3 ? raisedFringe(i) : '');
     }
     case 'cheek':
-      return cheek(i, f);
+      return cheek();
     case 'eyes':
       return f > 46 ? sockets(i, ...eyeCorrections[f - 47]) : sockets(i, f);
     case 'blink':
       return sockets(i, f < 29 ? 28 : 37);
     case 'mouth':
-    case 'profile_mouth':
       return mouth(i, f);
+    case 'profile_mouth':
+      return profileMouth(i, f);
     case 'hand_paint':
       return at(0, 0, 0.76, glove(f));
     default:

@@ -5,3 +5,5 @@
 /.tools/*
 !/.tools/.gitignore
 *.user
+/scripts/review/bin/
+/scripts/review/obj/

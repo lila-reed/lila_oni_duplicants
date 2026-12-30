@@ -199,22 +199,10 @@ namespace Lila.OniDuplicants
                             elements[j] = arm;
                         }
                         float lean = Mathf.Clamp(t.m10, -.55f, .55f);
-                        float beat = Mathf.Sin(phase + .94f);
-                        var tail = torso;
-                        tail.frame = 0;
-                        tail.symbol = Plume;
-                        float side = rear ? -1 : 1;
-                        float size = lying || sleeping ? .49f : pole ? .70f : folded ? .68f : rear ? .92f : 1.06f;
-                        tail.transform = Local(t, 26, -22, side * size, size, 0,
-                            side * ((idle ? .15f : .105f) * swing - .62f * lean));
-                        if (rear) Shift(ref tail.transform, t, -52, 0);
-                        var wings = torso;
-                        wings.frame = 0;
-                        wings.symbol = Feathers;
-                        size = lying || sleeping ? .56f : folded ? .65f : rear ? .88f : 1f;
-                        wings.transform = Local(t, 0, -62, size * (.96f + beat * .04f),
-                            size * (.88f + .18f * beat), 0, -.23f * lean);
-                        Shift(ref wings.transform, t, 0, -9 + 4 * beat);
+                        float tailSize = lying || sleeping ? .49f : pole ? .70f : folded ? .68f : rear ? .92f : 1.06f;
+                        float wingSize = lying || sleeping ? .56f : folded ? .65f : rear ? .88f : 1f;
+                        var tail = PlaceTail(torso, tailSize, lean, swing, idle);
+                        var wings = PlaceWings(torso, wingSize, lean, Mathf.Sin(phase + .94f));
                         elements[end] = wings;
                         elements[end + 1] = tail;
                         if (!rear && !soft && !raised && !pole)
@@ -261,6 +249,30 @@ namespace Lila.OniDuplicants
                 }
                 Debug.Log($"[Lila.OniDuplicants] Motion {count} native, {frames.Count - count} alternate frames");
             }
+        }
+
+        // The tail drawing already points towards -X. Keep the pivot on the
+        // same hip through turns. The actor's own flip mirrors every layer once.
+        private static LayerPart PlaceTail(LayerPart torso, float size, float lean, float swing, bool idle)
+        {
+            var tail = torso;
+            tail.symbol = Plume;
+            tail.frame = 0;
+            float sway = (idle ? .15f : .105f) * swing - .62f * lean;
+            tail.transform = Local(torso.transform, -26, -22, size, size, 0, sway);
+            return tail;
+        }
+
+        private static LayerPart PlaceWings(LayerPart torso, float size, float lean, float beat)
+        {
+            var wings = torso;
+            wings.symbol = Feathers;
+            wings.frame = 0;
+            // Leave the tips visible beyond the hair even on the downbeat.
+            wings.transform = Local(torso.transform, 0, -62, size * (1.03f + beat * .035f),
+                size * (.88f + .18f * beat), 0, -.23f * lean);
+            Shift(ref wings.transform, torso.transform, 0, -9 + 4 * beat);
+            return wings;
         }
 
         // The native prone pose flattens the face against the floor. Align

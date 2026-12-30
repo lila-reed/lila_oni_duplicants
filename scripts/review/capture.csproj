@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../game_references.props" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Lila.ReviewCapture</AssemblyName>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>

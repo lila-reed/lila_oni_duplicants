@@ -5,6 +5,8 @@ const white = '#fffaf3',
   gold = '#ffc754',
   navy = '#212040';
 const twins = (p) => p + mirror(p);
+const isRear = pose => [20, 21, 22, 24].includes(pose);
+const isFolded = pose => pose === 2 || (pose >= 10 && pose <= 12);
 function palette(i) {
   const [, , , , top, trim, panel] = crew[i];
   return ['#' + top, '#' + trim, '#' + panel];
@@ -14,7 +16,7 @@ const { skirt } = require('./dresses.cjs');
 // Keep tails at the waist. Tying them to hair would swing them past the
 // hands every time a dupe looks up. They travel with the belt and come
 // off with the outfit, including when the game equips a suit.
-function tail(i) {
+function tailDrawing(i) {
   if (i === 0) {
     const plume = path('M24 -38C79 -65 112 -32 114 -5L123 -16L120 7L127 3Q128 37 82 36Q64 37 44 17Q102 23 91 -8Q87 -29 48 -12Z','#dfd8ee',3.5);
     return at(16, -7, 1.24, plume + path('M54 -34Q96 -50 106 -12L101 -18L99 -10Q98 -33 54 -22Z','#fff8ff',0) +
@@ -47,7 +49,7 @@ function tail(i) {
 }
 
 function drape(i, pose, attachments) {
-  const back = [20, 21, 22, 24].includes(pose), folded = pose === 2 || (pose >= 10 && pose <= 12);
+  const back = isRear(pose), folded = isFolded(pose);
   const cloth = skirt(i, back);
   const plume = attachments ? attachment(i, 'tail', pose) : '';
   // Back poses lift the knees. Fold the hem toward the waist so that the
@@ -67,31 +69,35 @@ function wings(back) {
     path('M-32 -68Q-62 -94 -79 -72L-124 -21Q-92 -43 -75 -62Q-66 -75 -50 -67Z',ivory,1.8) +
     path('M-77 -62Q-77 -50 -96 -36M-59 -65Q-58 -54 -71 -34M-44 -63L-54 -48','none',1.8).replace('stroke-width','stroke="#ab97c6" stroke-width') +
     at(-65,-75,.18,star(ivory));
-  return back ? '<g transform="translate(0 -5) scale(.84 .84)">' + twins(wing) + '</g>' : at(0, 0, 1, twins(wing));
+  // Lift the tips clear of the forearms while keeping the roots under the hair.
+  const spread = twins('<g transform="translate(-22 -64) rotate(6) scale(1.1 1) translate(22 64)">' + wing + '</g>');
+  return back ? at(0, -5, .84, spread) : spread;
 }
 
 // Attachments use the same local origins as torso (wings) and belt (tail).
 function attachment(i, kind, f = 0) {
-  const back = [20, 21, 22, 24].includes(f);
-  const folded = f === 2 || (f >= 10 && f <= 12);
+  const back = isRear(f);
+  const folded = isFolded(f);
   if (kind === 'wings') {
     if (i !== 0) return '';
     return folded ? '<g transform="translate(0 -23) scale(.60 .62)">' + wings(false) + '</g>' : wings(back);
   }
   if (kind === 'tail') {
-    const plume = tail(i);
-    if (!plume) return '';
-    if (back) return at(-4, -6, .87, mirror(plume));
+    const drawing = tailDrawing(i);
+    if (!drawing) return '';
+    // Author the packed symbol pointing behind the right-facing rig.
+    // Turning the whole duplicant mirrors it together with the body.
+    const plume = mirror(drawing);
+    if (back) return at(-4, -6, .87, plume);
     return folded ? '<g transform="translate(2 -10) scale(.58 .68)">' + plume + '</g>' : plume;
   }
   throw Error('Unknown attachment ' + kind);
 }
 
-function bodice(i, back, folded, attachments) {
+function bodice(i, pose, attachments) {
+  const back = isRear(pose);
   const [c, t, l] = palette(i);
-  let out = '';
-  if (i === 0 && attachments)
-    out += folded ? '<g transform="translate(0 -23) scale(.60 .62)">'+wings(false)+'</g>' : wings(back);
+  let out = attachments ? attachment(i, 'wings', pose) : '';
   if (i === 10) {
     // The collar and bare shoulders stay with the body. The jacket slips
     // below the shoulder joint and its folded sleeves follow the arms.
@@ -186,12 +192,11 @@ function neckline(i, back) {
 
 function outfit(i, kind, f, options = {}) {
   const [c, t, l] = palette(i);
-  const back = [20, 21, 22, 24].includes(f);
   if (kind === 'belt') return drape(i, f, options.attachments !== false);
   if (kind === 'pelvis' && i === 10) return path('M-31 -24Q0 -16 31 -24L33 -6Q22 3 0 -1Q-24 3 -33 -6Z','#a7abe8',2.1);
   if (kind === 'pelvis') return mantle(i, f) + path('M-31 -18L31 -18L32 10Q0 22 -32 10Z', i === 3 ? navy : c, 3);
   if (kind === 'neck') return neckline(i, f === 1);
-  if (kind === 'torso') return bodice(i, back, f === 2 || (f >= 10 && f <= 12), options.attachments !== false);
+  if (kind === 'torso') return bodice(i, f, options.attachments !== false);
   if (kind === 'arm_upper' || kind === 'arm_lower')
     return path('M34 12Q50 -2 66 12L71 83Q49 97 29 83Z', skin, 4);
   if (kind === 'arm_sleeve' || kind === 'arm_lower_sleeve') {

@@ -340,36 +340,68 @@ test('cheering, waking and crying use character-specific expressions', () => {
     assert.equal(new Set(people.map((i) => mouth(i, pose))).size, 11, 'mouth pose ' + pose);
   }
 });
-test('profile lips use the same drawings as every front expression with their own pin', async () => {
+// Read the actual sprite coordinates after UV packing, including trimmed margins.
+async function readAtlas() {
   const b = fs.readFileSync(dir + '_build.bytes');
   const { data, info } = await sharp(dir + '.png').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const frames = new Map();
-  for (let j = 0, p = 20 + b.readInt32LE(16); j < b.readInt32LE(8); j++) {
-    const key = b.readInt32LE(p), n = b.readInt32LE(p + 16);
-    p += 20;
-    frames.set(key, Array.from({ length: n }, (_, i) =>
-      [12, 16, 20, 24, 28, 32, 36, 40].map((off) => b.readFloatLE(p + 44 * i + off))));
-    p += 44 * n;
+  let offset = 20 + b.readInt32LE(16);
+  for (let n = 0; n < b.readInt32LE(8); n++) {
+    const key = b.readInt32LE(offset), count = b.readInt32LE(offset + 16);
+    offset += 20;
+    const group = [];
+    for (let f = 0; f < count; f++, offset += 44) {
+      const [cx, cy, w, h, u0, v0, u1, v1] = [12, 16, 20, 24, 28, 32, 36, 40]
+        .map(at => b.readFloatLE(offset + at));
+      const x = Math.round(u0 * info.width), y = Math.round(v0 * info.height);
+      const width = Math.round(u1 * info.width) - x, height = Math.round(v1 * info.height) - y;
+      group.push({ cx, cy, w, h, x, y, width, height });
+    }
+    frames.set(key, group);
   }
-  const row = (frame, n) => {
-    const x = Math.round(frame[4] * info.width);
-    const y = Math.round(frame[5] * info.height) + n;
-    const w = Math.round((frame[6] - frame[4]) * info.width);
-    const at = (y * info.width + x) * info.channels;
-    return data.subarray(at, at + w * info.channels);
+  return (part, code, pose = 0) => {
+    const f = frames.get(hash(part + '_' + code))[pose];
+    let left = Infinity, right = -Infinity, peak = 0, ink = 0;
+    for (let j = 0; j < f.height; j++) {
+      for (let i = 0; i < f.width; i++) {
+        const alpha = data[((f.y + j) * info.width + f.x + i) * 4 + 3];
+        if (alpha < 8) continue;
+        const x = f.cx + ((i + .5) / f.width - .5) * f.w;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        ink += alpha;
+        peak = Math.max(peak, alpha);
+      }
+    }
+    return { left, right, peak, ink };
   };
+}
+
+test('profiles keep just the near half of all 55 mouths and cheeks are translucent', async () => {
+  const bounds = await readAtlas();
   for (let code = 817100; code <= 817110; code++) {
-    const front = frames.get(hash('mouth_' + code)), side = frames.get(hash('profile_mouth_' + code));
-    for (let i = 0; i < 55; i++) {
-      const a = front[i], b = side[i];
-      const [dx, dy] = i === 17 ? [34, -45.8] : [21, -5.8];
-      assert.ok(Math.abs(b[0] - a[0] - dx) < .001 && Math.abs(b[1] - a[1] - dy) < .001);
-      assert.equal(a[2], b[2]);
-      assert.equal(a[3], b[3]);
-      const h = Math.round((a[7] - a[5]) * info.height);
-      for (let y = 0; y < h; y++) assert.ok(row(a, y).equals(row(b, y)), code + ' lip drawing ' + i);
+    for (let f = 0; f < 55; f++) {
+      const front = bounds('mouth', code, f), side = bounds('profile_mouth', code, f);
+      const centre = f === 17 ? -19 : -6;
+      // Same near corner on both pins, with no paint beyond the profile seam.
+      assert.ok(Math.abs((side.left - 15) - (front.left - centre)) < .6, code + '/' + f);
+      assert.ok(side.right <= 15.3 && side.ink > 0 && side.ink < front.ink * .75, code + '/' + f);
+    }
+    for (const f of [0, 1]) {
+      const tint = bounds('cheek', code, f);
+      assert.ok(tint.peak > 20 && tint.peak < 80 && tint.right - tint.left < 24);
     }
   }
+});
+
+test('tails point back in the unmirrored rig and both wing tips clear the hair', async () => {
+  const bounds = await readAtlas();
+  for (const code of [817100, 817102, 817103, 817104]) {
+    const tail = bounds('tail', code);
+    assert.ok(tail.left < -150 && tail.right < 0, String(code));
+  }
+  const wings = bounds('wings', 817100);
+  assert.ok(wings.left < -144 && wings.right > 144 && wings.right < 160);
 });
 
 test('transparent margins preserve the centre and aspect ratio', () => {

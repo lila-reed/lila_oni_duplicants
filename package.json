@@ -4,7 +4,9 @@
   "scripts": {
     "art": "node scripts/make_art.cjs",
     "check:motion": "node scripts/check_motion.cjs",
-    "test": "node --test scripts/art.test.cjs"
+    "test": "node --test scripts/*.test.cjs",
+    "review:request": "node scripts/review/sheets.cjs request",
+    "review:pack": "node scripts/review/sheets.cjs pack"
   },
   "devDependencies": { "sharp": "0.35.6" }
 }

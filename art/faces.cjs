@@ -275,22 +275,22 @@ function lips(i, frame) {
   return path('M-12 0Q0 -12 12 0Q11 10 0 10Q-9 10 -12 0Z', '#b35361', 3) + oval(0, 5, 6, 3, blush, 0);
 }
 
-// The two native eating poses are separately anchored on either side of
-// the mouth. Keep the top edge open to blend into each character's skin.
-function cheek(i, f) {
-  const face = skinTones[i];
-  const fullness = [0.91, 0.94, 1.04, 0.96, 0.88, 1, 0.9, 0.92, 1.03, 0.95, 1.05][i];
-  return at(
-    0,
-    0,
-    fullness * 0.64,
-    oval(0, 0, 21, 16, face, 0) +
-      oval(0, 1, 15, 9, '#ff8d9566', 0) +
-      line('M-8 2L-5 -3M-2 2L1 -3M5 2L8 -3', '#df7882', 1.8) +
-      line('M-18 8Q-9 19 7 15', '#daa09a', 2),
-    f === 0 ? 12 : -10,
-  );
+// The unmirrored face looks right. Keep the near corner (including its
+// teeth and tongue) and let the outline turn away at the centre of the lip.
+function profileMouth(i, frame) {
+  const mask = '<clipPath id="nearLip"><path d="M-24 -28H-4Q0 -14 0 0V14Q0 21 -4 28H-24Z"/></clipPath>';
+  return mask + '<g clip-path="url(#nearLip)">' + mouth(i, frame) + '</g>';
 }
+
+// A soft tint over the existing skin follows the two chewing pins. Opaque
+// discs or a second jaw outline would show across the bangs and eyes.
+function cheek() {
+  return '<defs><radialGradient id="warmth">' +
+    '<stop stop-color="#f28082" stop-opacity=".28"/>' +
+    '<stop offset="1" stop-color="#ff9995" stop-opacity="0"/>' +
+    '</radialGradient></defs>' + oval(0, 0, 11, 5.6, 'url(#warmth)', 0);
+}
+
 function glove(f) {
   // U60 rotates the far wrist into a thumbs-up on frame 54.
   if (f === 54)
@@ -313,4 +313,4 @@ function glove(f) {
     4,
   );
 }
-module.exports = { head, eyes, sockets, eyeTilt, mouth, cheek, glove, skin };
+module.exports = { head, eyes, sockets, eyeTilt, mouth, profileMouth, cheek, glove, skin };
