@@ -45,7 +45,8 @@ namespace Lila.OniDuplicants
     {
         private readonly KInputTextField[] inputs = new KInputTextField[Crew.Ids.Length];
         private TMP_FontAsset font;
-        private Toggle hide;
+        private Toggle hideSuits, hideClothes;
+        private KInputTextField percent;
         private TextMeshProUGUI error;
         private static readonly Color Ink = new Color32(43, 44, 60, 255);
         private static readonly Color Muted = new Color32(194, 198, 218, 255);
@@ -105,9 +106,9 @@ namespace Lila.OniDuplicants
         }
 
         private void AddButton(Transform parent, string caption, float x, float width, Color bg,
-            UnityEngine.Events.UnityAction action)
+            UnityEngine.Events.UnityAction action, float y = 685)
         {
-            var rect = Box(parent, caption, x, 558, width, 44);
+            var rect = Box(parent, caption, x, y, width, 44);
             var image = Fill(rect, bg);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
@@ -115,36 +116,81 @@ namespace Lila.OniDuplicants
             Label(rect, caption, 4, 0, width - 8, 44, 18, Color.white, TextAlignmentOptions.Center);
         }
 
+        private Toggle Choice(Transform parent, string title, string help, float x, bool enabled)
+        {
+            var row = Box(parent, title, x, 72, 412, 39);
+            var bg = Fill(row, Slate);
+            var mark = Fill(Box(row, "Mark", 13, 9, 21, 21), Ink);
+            var toggle = row.gameObject.AddComponent<Toggle>();
+            toggle.targetGraphic = bg;
+            toggle.graphic = Fill(Box(mark.transform, "On", 3, 3, 15, 15), new Color32(115, 242, 204, 255));
+            toggle.toggleTransition = Toggle.ToggleTransition.None;
+            toggle.isOn = enabled;
+            Label(row, title, 47, 0, 360, 39, 18, Color.white);
+            Label(parent, help, x + 2, 115, 408, 62, 16, Muted);
+            return toggle;
+        }
+
+        private KInputTextField Field(Transform parent, string id, string hint, float x, float y, float width)
+        {
+            var field = Box(parent, id, x, y, width, 38);
+            var surface = Fill(field, new Color32(245, 245, 251, 255));
+            var area = Box(field, "Viewport", 8, 1, width - 16, 36);
+            area.gameObject.AddComponent<RectMask2D>();
+            var inputText = Label(area, "", 0, 0, width - 16, 36, 18, Ink);
+            inputText.textWrappingMode = TextWrappingModes.NoWrap;
+            var input = field.gameObject.AddComponent<KInputTextField>();
+            input.targetGraphic = surface;
+            input.textViewport = area;
+            input.textComponent = inputText;
+            input.placeholder = Label(area, hint, 0, 0, width - 16, 36, 17, new Color32(126, 132, 152, 255));
+            input.richText = false;
+            input.characterLimit = 32;
+            input.lineType = TMP_InputField.LineType.SingleLine;
+            return input;
+        }
+
         private void Build(RectTransform root)
         {
             var text = Preferences.Text;
-            var panel = Box(root, "Options", 0, 0, 896, 628);
+            var panel = Box(root, "Options", 0, 0, 896, 755);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f);
             var canvas = root.GetComponentInParent<Canvas>();
             if (canvas != null)
             {
                 var size = ((RectTransform)canvas.rootCanvas.transform).rect.size;
-                panel.localScale = Vector3.one * Mathf.Min(1f, size.x / 920, size.y / 664);
+                panel.localScale = Vector3.one * Mathf.Min(1f, size.x / 920, size.y / 791);
             }
             Fill(panel, Ink);
             Fill(Box(panel, "Title", 0, 0, 896, 54), Accent);
             Label(panel, text.Appearance, 25, 0, 650, 54, 23, Color.white);
             Label(panel, "LILA  /  ONI DUPLICANTS", 662, 0, 210, 54, 14, Color.white, TextAlignmentOptions.MidlineRight);
-            var row = Box(panel, "Suit", 24, 72, 848, 39);
-            var bg = Fill(row, Slate);
-            var mark = Fill(Box(row, "Mark", 13, 9, 21, 21), Ink);
-            hide = row.gameObject.AddComponent<Toggle>();
-            hide.targetGraphic = bg;
-            hide.graphic = Fill(Box(mark.transform, "On", 3, 3, 15, 15), new Color32(115, 242, 204, 255));
-            hide.toggleTransition = Toggle.ToggleTransition.None;
-            hide.isOn = Preferences.Current.HideSuits;
-            Label(row, text.HideSuits, 47, 0, 797, 39, 19, Color.white);
-            Label(panel, text.SuitHelp, 26, 115, 842, 42, 16, Muted);
-            Label(panel, text.Defaults, 26, 165, 842, 32, 21, Color.white);
-            Label(panel, text.NameHelp, 26, 197, 842, 40, 16, Muted);
+            hideSuits = Choice(panel, text.HideSuits, text.SuitHelp, 24, Preferences.Current.HideSuits);
+            hideClothes = Choice(panel, text.HideClothes, text.ClothesHelp, 460, Preferences.Current.HideClothes);
+
+            Label(panel, text.Chance, 26, 189, 265, 42, 20, Color.white);
+            percent = Field(panel, "CrewPercent", text.Automatic, 300, 191, 99);
+            percent.characterValidation = TMP_InputField.CharacterValidation.Digit;
+            percent.characterLimit = 3;
+            int chance = Preferences.Current.CrewPercent;
+            percent.text = chance < 0 ? "" : chance.ToString();
+            percent.onEndEdit.AddListener(value => {
+                if (int.TryParse(value, out int n)) percent.text = Mathf.Clamp(n, 0, 100).ToString();
+            });
+            Label(panel, "%", 409, 189, 35, 42, 20, Color.white);
+            float left = 460;
+            foreach (string value in new[] { "0", "25", "50", "100" })
+            {
+                AddButton(panel, value + "%", left, 68, Slate, () => percent.text = value, 188);
+                left += 78;
+            }
+            AddButton(panel, text.Automatic, left, 100, Slate, () => percent.text = "", 188);
+            Label(panel, text.ChanceHelp, 26, 236, 844, 49, 16, Muted);
+            Label(panel, text.Defaults, 26, 292, 842, 32, 21, Color.white);
+            Label(panel, text.NameHelp, 26, 324, 842, 40, 16, Muted);
             for (int i = 0; i < inputs.Length; ++i)
             {
-                float x = i < 6 ? 24 : 462, y = 249 + i % 6 * 48;
+                float x = i < 6 ? 24 : 462, y = 376 + i % 6 * 48;
                 var title = text.Names[i];
                 if (Assets.Sprites.TryGetValue("dreamIcon_LILA_" + Crew.Ids[i], out var portrait))
                 {
@@ -153,27 +199,13 @@ namespace Lila.OniDuplicants
                     icon.preserveAspect = true;
                 }
                 Label(panel, title, x + 46, y, 110, 38, 17, Color.white);
-                var field = Box(panel, Crew.Ids[i], x + 149, y, 259, 38);
-                var surface = Fill(field, new Color32(245, 245, 251, 255));
-                var area = Box(field, "Viewport", 8, 1, 243, 36);
-                area.gameObject.AddComponent<RectMask2D>();
-                var inputText = Label(area, "", 0, 0, 243, 36, 18, Ink);
-                inputText.textWrappingMode = TextWrappingModes.NoWrap;
-                var placeholder = Label(area, title, 0, 0, 243, 36, 17, new Color32(126, 132, 152, 255));
-                var input = field.gameObject.AddComponent<KInputTextField>();
-                input.targetGraphic = surface;
-                input.textViewport = area;
-                input.textComponent = inputText;
-                input.placeholder = placeholder;
-                input.richText = false;
-                input.characterLimit = 32;
-                input.lineType = TMP_InputField.LineType.SingleLine;
-                input.text = Preferences.Current.CustomName(i);
-                inputs[i] = input;
+                inputs[i] = Field(panel, Crew.Ids[i], title, x + 149, y, 259);
+                inputs[i].text = Preferences.Current.CustomName(i);
             }
-            error = Label(panel, "", 462, 487, 408, 43, 16, new Color32(255, 165, 155, 255));
+            error = Label(panel, "", 462, 614, 408, 43, 16, new Color32(255, 165, 155, 255));
             AddButton(panel, text.Reset, 24, 222, Slate, () => {
-                hide.isOn = false;
+                hideSuits.isOn = hideClothes.isOn = true;
+                percent.text = "";
                 foreach (var input in inputs) input.text = "";
             });
             AddButton(panel, text.Cancel, 547, 148, Slate, Deactivate);
@@ -182,7 +214,11 @@ namespace Lila.OniDuplicants
 
         private void Save()
         {
-            var settings = new Preferences { HideSuits = hide.isOn };
+            var settings = new Preferences {
+                HideSuits = hideSuits.isOn,
+                HideClothes = hideClothes.isOn,
+                CrewPercent = int.TryParse(percent.text, out int value) ? value : -1
+            };
             for (int i = 0; i < inputs.Length; ++i)
             {
                 string name = Preferences.Clean(inputs[i].text);

@@ -51,10 +51,12 @@ namespace Lila.OniDuplicants
 
         internal static void Refresh(WearableAccessorizer wearer)
         {
-            // On load, deserialization can apply a suit before the new
-            // controller has been bound. Re-evaluate once after binding.
-            if (Badge(wearer) < 0) return;
+            // Deserialization can apply clothing before the controller is bound.
+            // Re-evaluate on binding and when a reused controller loses its look.
+            if (wearer == null || wearer.Wearables.Count == 0 ||
+                (!Preferences.Current.HideClothes && Badge(wearer) < 0)) return;
             Apply.Invoke(wearer, null);
+            if (Badge(wearer) < 0) return;
             var item = GetSuit.Invoke(wearer, null) as Equippable;
             if (item == null || Variant(item) < 0) return;
             var helmet = item.GetComponent<HelmetController>();
@@ -63,14 +65,61 @@ namespace Lila.OniDuplicants
             (bound ? Hide : Show).Invoke(helmet, null);
         }
 
+        private static WearableType Visible(WearableAccessorizer wearer, WearableType original)
+        {
+            // Preserve the original suit toggle: its badge replaces the suit
+            // and the underlying clothing. Clothing has its own switch when
+            // no suit is being suppressed.
+            if (Badge(wearer) >= 0) return WearableType.Basic;
+            if (!Preferences.Current.HideClothes) return original;
+            WearableType result = WearableType.Basic;
+            foreach (var type in wearer.Wearables.Keys)
+            {
+                if (type == WearableType.CustomClothing || type == WearableType.Outfit ||
+                    type == WearableType.Shoes) continue;
+                if (type > result) result = type;
+            }
+            return result;
+        }
+
+        private static bool Customize(WearableAccessorizer wearer) =>
+            (Preferences.Current.HideClothes || Preferences.Current.HideSuits) &&
+            Chibi.Bound(wearer.GetComponent<KBatchedAnimController>());
+
         [HarmonyPatch(typeof(WearableAccessorizer), "GetHighestAccessory")]
         private static class SuitLayer
         {
             private static void Postfix(WearableAccessorizer __instance, ref WearableType __result)
             {
-                if (Badge(__instance) < 0 || !Chibi.Bound(__instance.GetComponent<KBatchedAnimController>())) return;
-                __result = WearableType.Basic;
-                __instance.GetComponent<SymbolOverrideController>()?.MarkDirty();
+                if (!Customize(__instance)) return;
+                var visible = Visible(__instance, __result);
+                if (__result != visible)
+                {
+                    __result = visible;
+                    __instance.GetComponent<SymbolOverrideController>()?.MarkDirty();
+                }
+            }
+        }
+
+        // The wardrobe also calls UpdateVisibleSymbols independently of
+        // ApplyWearable. Use the same selection for its visibility flags so
+        // sleeves, trousers, skirts and shoes agree with the active build.
+        [HarmonyPatch(typeof(WearableAccessorizer), "UpdateVisibleSymbols", new[] { typeof(WearableType) })]
+        private static class VisibleSymbols
+        {
+            private static void Prefix(WearableAccessorizer __instance, ref WearableType wearableType)
+            {
+                if (Customize(__instance))
+                {
+                    wearableType = Visible(__instance, wearableType);
+                    // SkirtHACK adds a separate torso override for cropped
+                    // tops. ApplyWearable removes the original symbol names,
+                    // which do not include this synthesized torso target.
+                    if (wearableType == WearableType.Basic &&
+                        __instance.Wearables.TryGetValue(WearableType.CustomClothing, out var clothes))
+                        __instance.GetComponent<SymbolOverrideController>()?.RemoveSymbolOverride(
+                            "torso", clothes.buildOverridePriority);
+                }
             }
         }
 

@@ -197,16 +197,30 @@ function constellation(back) {
 }
 
 function streamer(back) {
-  let out = path('M-35 -55L-60 -10Q-10 4 60 -9L35 -55Z',snow,3.3) +
-    pair(path('M-30 -45L-45 -12L-32 -13L-20 -42Z','#cce4ff',0));
-  out += path('M-22 -49L-42 -55L-90 30L-63 13L-65 30Z','#36cbfc',3) +
-    path('M27 -54L44 -57L95 26L75 15L82 30L46 8Z','#7d62f6',3)+
-    line('M-42 -43L-75 12M43 -47L76 9','#98fbff',3);
-  out += path('M-41 -48L-6 -18L41 -49L49 -24L1 -5L-54 -23Z','#f7fbff',2.4)+
-    line('M-38 -42L-5 -11L37 -34','#5d54e5',3);
-  if(!back)out+=at(27,-26,1,path('M-12 -15H12V18H-12Z',ink,2.9) +
-    path('M-8 -11H8V6H-8Z','#5bcaf4',1.6)+dot(0,12,2,snow),-10);
-  return out + sash('#514ce0','#80fcff')+gem(-9,-50,'#41ddff');
+  // Loose jacket tails sweep out from under the short, overlapping pleats.
+  let out = path('M-26 -55C-60 -51 -93 -6 -90 35Q-86 19 -53 9Q-29 -1 -26 -55Z','#76defb',2.8) +
+    path('M-30 -44Q-63 -17 -69 27Q-35 13 -27 -11Z','#608deb',2.3) +
+    path('M27 -52C42 -54 91 -15 89 32C75 11 41 22 27 -52Z','#9b81f3',2.8) +
+    path('M50 -28Q85 -6 87 25Q82 15 58 7Z','#d2bcff',0) +
+    line('M-43 -32Q-76 -7 -85 20M50 -27Q68 -10 76 5','#eefaff',2.5) +
+    oval(70,4,6,6,'#624ed5',0) + dot(71,5,4,'#45e6ff') + dot(70,4,2.5,snow);
+  out += path('M-35 -54Q-45 -27 -59 -11Q-37 -1 -20 -3Q-5 5 14 -2Q37 -1 58 -11Q41 -30 37 -54Z','#c2c3fa',2.9);
+  for (const x of [-2,-1,0,1,2]) {
+    out += at(x*17,-23,1,
+      path('M-7 -27Q-6 -4 -12 18Q-3 23 12 19Q7 -9 7 -27Z',snow,1.9) +
+      path('M-6 -16L-9 17Q0 22 9 18Q-7 18 -6 -16Z','#c9ddfd',0) +
+      line('M-9 15Q-3 18 10 15','#73dfff',1.7), -x*10);
+  }
+  out += path('M-33 -59Q-41 -41 -58 -20Q-12 -28 16 -53Z','#fdfaff',2.1) +
+    line('M-46 -26Q-21 -32 4 -50','#56d8ff',2.4) +
+    path('M-36 -62Q0 -56 36 -62L38 -51Q5 -45 -38 -51Z','#544cca',2.6) +
+    path('M-16 -60Q-11 -58 -5 -59L-5 -50H-16Z',gold,1.2);
+  if (!back) out += at(18,-28,1,
+    path('M-2 -22Q-6 -12 -2 -4M2 -22Q6 -12 3 -4','none',2) +
+    path('M-4 7L1 30Q4 32 9 29L4 5Z','#6179ed',1.7) +
+    path('M-10 -10Q-9 -15 9 -12Q13 -10 11 12Q7 16 -9 14Q-13 11 -10 -10Z',ink,2.1) +
+    path('M-7 -8Q0 -10 7 -8V3H-7Z','#59c1fc',1.6) + dot(1,9,2,snow),-11);
+  return out;
 }
 
 const cuts = [whiteDragon, amber, whale, starCat, midnight, empress, scarf, music, plaid, constellation, streamer];

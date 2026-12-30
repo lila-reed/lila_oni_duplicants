@@ -92,6 +92,18 @@ function bodice(i, back, folded, attachments) {
   let out = '';
   if (i === 0 && attachments)
     out += folded ? '<g transform="translate(0 -23) scale(.60 .62)">'+wings(false)+'</g>' : wings(back);
+  if (i === 10) {
+    // The collar and bare shoulders stay with the body. The jacket slips
+    // below the shoulder joint and its folded sleeves follow the arms.
+    return out + path('M-40 -78C-43 -95 -36 -111 -18 -111Q0 -108 18 -111C36 -111 43 -95 40 -78Q35 -69 31 -60H-31Z',skin,3) +
+      path('M-19 -110Q0 -100 19 -110Q21 -86 33 -78Q34 -61 31 -43Q0 -36 -31 -43Q-34 -61 -33 -78Q-21 -86 -19 -110Z','#fffcfa',2.8) +
+      path('M-32 -78Q-23 -62 28 -63Q-5 -49 -32 -60Z','#e2ddff',0) +
+      path('M-32 -67Q0 -58 32 -66L31 -59Q1 -52 -31 -59Z','#5b50c8',1.7) +
+      (back ? '' : oval(-18,-81,9,9,'#8062eb',1.5) + oval(-17,-79,7,6,'#54dcff',0) +
+        oval(-18,-81,4.9,4.9,white,0) + path('M17 -97Q22 -88 19 -78','none',2) +
+        at(18,-76,1,path('M-7 -9Q1 -11 7 -9V9Q0 11 -7 9Z',white,1.6) +
+          oval(0,-2,3.7,3.7,'#8573ff',0) + oval(0,-2,2,2,'#88faff',0) + path('M-3 5H3','none',1.3),-5));
+  }
   const main = [white,'#fff2db',c,'#301e51',white,'#301a2e','#f0faff',white,'#fff6ed','#ecf6ff',white][i];
   out += path('M-47 -87Q-41 -109 -20 -113Q0 -107 20 -113Q41 -109 47 -87L34 -52L33 -26Q0 -19 -33 -26L-35 -51Z',main,3.5);
   if (back)
@@ -119,7 +131,7 @@ function bodice(i, back, folded, attachments) {
     case 5:
       return out + twins(path('M-37 -95Q-16 -99 0 -78L-23 -71L-28 -78L-39 -76Z','#442838',2.6) +
         path('M-36 -73L-29 -84L-8 -76L-23 -75L-29 -80Z',gold,1)) +
-        at(0,-88,.55,bow('#a72c41')) + at(0,-84,.38,star('#ffdf80'));
+        at(0,-88,.55,bow('#88263e'));
     case 6:
       return out + twins(path('M-30 -105L-47 -93L-28 -56L-14 -56Z','#272747',3.1))+
         path('M-10 -92L-7 -64L0 -65L-6 -94Z','#96bee2',0);
@@ -132,11 +144,6 @@ function bodice(i, back, folded, attachments) {
     case 9:
       return out + twins(path('M-8 -107L-36 -89L-25 -73L-3 -88Z',white,2.3)) +
         path('M-18 -79L-3 -72L17 -82L4 -65L-4 -65Z','#8d9bf0',2) + at(0,-87,.43,star(gold));
-    case 10:
-      return out + twins(path('M-34 -103L-48 -96L-51 -83L-39 -74L-27 -83L-26 -98Z','#ddd9ff',2.8) +
-        path('M-46 -92L-36 -97L-30 -91L-40 -84Z','#6860d4',1.8)) +
-        path('M-36 -87L-1 -74L34 -89L21 -74L0 -68Z','#44d2fa',1.8)+
-        path('M-21 -102H22L1 -88Z','#5147de',2.2) + oval(-22,-76,8,8,'#8065f5',1.9) + oval(-22,-76,4,4,'#79ffff',0);
   }
   return out;
 }
@@ -162,10 +169,15 @@ function neckline(i, back) {
       oval(1,-12,4.2,4.8,'#c6b5e9',1.6);
   if (i === 5)
     return stand + path('M-20 -26Q0 -20 20 -26L23 -12L8 -7L0 2L-8 -7L-23 -12Z','#301d33',3.1) +
-      at(0,-8,.36,star(gold));
+      // Dark inlay with a warm gold bevel like the X on Grok's axe.
+      at(0,-7,1,path('M-14 -11H-5L0 -5L5 -12H14L4 0L14 11H5L0 5L-5 12H-14L-4 0Z','#ffcc74',2) +
+        path('M-9 -9L9 9M9 -10L-9 10','none',2.1));
   if (i === 10)
-    return stand + path('M-20 -29L21 -29L20 -19L-19 -19Z','#363154',2.8) +
-      at(0,-14,.45,bow('#5137b8'))+oval(0,-14,4,4,t,1.5);
+    return path('M-13 -55H13L15 -20Q5 -6 -9 -9L-16 -18Z',skin,2.5) +
+      path('M-18 -27Q0 -21 18 -27L19 -20Q0 -13 -19 -20Z','#5147a3',2.3) +
+      twins(path('M-2 -19Q-20 -24 -18 -4Q-9 -8 0 -15Z','#5549d7',2.1) +
+        path('M-5 -17Q-10 -18 -14 -13Q-9 -15 -5 -14Z','#9ebfff',0)) +
+      oval(0,-16,4,4,t,1.6);
   const main = i===3 ? '#3d2765' : i===4 ? '#35354b' : white;
   return stand + path('M-19 -24L0 -13L19 -24L31 -10L16 3L0 -6L-14 2L-30 -10Z',main,2.9) +
     at(0,-6,(i === 4 || i === 7) ? .49 : .36,bow([2,4,7].includes(i)?navy:t)) +
@@ -176,24 +188,28 @@ function outfit(i, kind, f, options = {}) {
   const [c, t, l] = palette(i);
   const back = [20, 21, 22, 24].includes(f);
   if (kind === 'belt') return drape(i, f, options.attachments !== false);
-  if (kind === 'pelvis') return mantle(i, f) + path('M-31 -18L31 -18L32 10Q0 22 -32 10Z', i === 3 || i === 10 ? navy : c, 3);
+  if (kind === 'pelvis' && i === 10) return path('M-31 -24Q0 -16 31 -24L33 -6Q22 3 0 -1Q-24 3 -33 -6Z','#a7abe8',2.1);
+  if (kind === 'pelvis') return mantle(i, f) + path('M-31 -18L31 -18L32 10Q0 22 -32 10Z', i === 3 ? navy : c, 3);
   if (kind === 'neck') return neckline(i, f === 1);
   if (kind === 'torso') return bodice(i, back, f === 2 || (f >= 10 && f <= 12), options.attachments !== false);
   if (kind === 'arm_upper' || kind === 'arm_lower')
     return path('M34 12Q50 -2 66 12L71 83Q49 97 29 83Z', skin, 4);
   if (kind === 'arm_sleeve' || kind === 'arm_lower_sleeve') {
     if (i === 10) {
-      if (kind === 'arm_sleeve') return (
-        path('M27 12Q50 -5 73 12L83 31L76 83L61 95H39L23 82L17 32Z','#e9e6ff',5) +
-        path('M24 20L40 9L59 9L77 22L70 39L30 39Z','#6561d9',4) +
-        oval(50,24,13,13,'#373786',3) + oval(50,24,7,7,'#55e7ff',2) +
-        path('M29 43L39 49L39 78L28 71ZM71 43L61 49L61 78L72 71Z','#63dfff',2.4) +
-        path('M34 81Q50 71 66 81L61 93H39Z','#5147ad',3)
-      );
-      return path('M31 6Q50 -1 69 6L79 29L73 90H27L21 29Z','#ddd9ff',5) +
-        path('M26 27L38 35V74L26 80ZM74 27L62 35V74L74 80Z','#5f55c8',3) +
-        path('M39 18H61V72H39Z','#4c48a3',3) +
-        path('M45 26H55V61H45Z','#55e7ff',2);
+      if (kind === 'arm_sleeve')
+        // Leave the contour open where the skin meets the shoulder.
+        return path('M25 50C21 23 23 4 49 3C75 2 79 18 75 46L69 66H28Z',skin,0) +
+          path('M25 50Q21 21 30 12M72 12Q80 22 75 46','none',4.4) +
+          path('M26 30Q38 42 74 34L72 50Q40 58 28 48Z','#f4c6c4',0) +
+          path('M17 37Q44 47 79 31Q97 43 86 57C98 75 82 94 66 94Q26 100 14 80Q5 67 15 54Q8 48 17 37Z','#fffaff',4.2) +
+          path('M22 56Q26 77 67 73Q52 86 32 81Q53 94 72 87Q30 106 18 77Q13 69 22 56Z','#d3cafa',0) +
+          path('M18 32Q40 40 80 28Q89 30 84 39Q56 49 16 42Q10 36 18 32Z','#8462e4',3.4) +
+          path('M14 55Q52 64 86 50Q95 52 90 62Q48 75 12 65Q7 56 14 55Z','#43d5fb',2.2) +
+          path('M27 60Q52 62 72 57Q62 63 27 63Z','#bcffff',0);
+      return path('M14 40Q18 7 50 7Q83 6 85 40Q99 66 75 88Q43 102 18 82Q4 65 14 40Z','#fffaff',0) +
+        path('M11 47Q9 57 39 70Q60 79 84 67Q76 94 38 91Q6 86 11 47Z','#d8d2fa',0) +
+        path('M29 13Q8 23 11 60Q9 73 28 88M70 13Q90 21 86 39Q96 63 78 84','none',4) +
+        path('M17 27Q26 43 57 40Q33 51 17 34Z','#c5b9ef',0);
     }
     const puff = kind === 'arm_sleeve' && [1, 2, 5, 7, 8].includes(i);
     const color = i === 6 ? l : i === 1 ? white : c;
@@ -208,19 +224,34 @@ function outfit(i, kind, f, options = {}) {
       (kind === 'arm_sleeve' ? path('M24 19Q49 6 76 19','none',2.2).replace('stroke-width','stroke="'+t+'" stroke-width') : '')
     );
   }
+  if (i === 10 && kind === 'cuff')
+    return path('M13 33Q50 24 86 33Q96 48 86 70Q62 83 13 71Q5 55 13 33Z','#fffbff',4.5) +
+      path('M12 53Q37 69 87 54L85 68Q50 81 14 68Z','#c8c2f1',0) +
+      path('M20 48Q32 40 51 43Q35 46 20 48Z','#e2d9fa',0);
   if (kind === 'cuff')
     return (
       path('M15 27Q50 18 85 27L88 65L69 77L50 69L31 77L12 68Z', i === 5 || i === 3 ? c : white, 6) +
       path('M17 44H82', 'none', 4).replace('stroke-width', 'stroke="' + t + '" stroke-width')
     );
   if (kind === 'leg' || kind === 'leg_skin') {
-    const stockings = [0, 1, 2, 3, 7, 8, 9, 10].includes(i) ? white : '#393047';
+    if (i === 10)
+      return path('M26 12Q50 0 74 12Q82 25 69 83Q45 90 31 83Q20 40 26 12Z',skin,5.2) +
+        path('M27 48Q49 55 73 48Q75 74 70 91Q51 97 30 91Q24 70 27 48Z','#faf9ff',4.5) +
+        path('M26 49Q52 55 74 49L73 58Q50 64 27 58Z','#6edeff',2.2) +
+        path('M30 68Q37 86 69 81L68 89Q50 94 32 89Z','#d7d0fb',0);
+    const stockings = [0, 1, 2, 3, 7, 8, 9].includes(i) ? white : '#393047';
     return (
       path('M27 10Q52 2 73 10L70 90Q47 99 30 90Z', i===5?'#3e2133':stockings, 6.5) +
-      path('M28 47H72L71 56H29Z', i === 8 || i === 10 ? t : i===5?gold:'#c3afcd', 2.5)
+      path('M28 47H72L71 56H29Z', i === 8 ? t : i===5?gold:'#c3afcd', 2.5)
     );
   }
   if (kind === 'foot') {
+    if (i === 10)
+      return path('M12 22Q13 6 33 10Q57 5 62 23Q61 37 74 43Q95 54 84 76Q68 94 13 82Q5 69 12 56Z','#fffaff',5.7) +
+        path('M14 40Q24 58 42 45Q46 63 25 68L12 64Z','#6baaff',2.8) +
+        path('M13 24Q37 29 60 19Q69 23 65 35Q40 46 11 39Z','#856aea',3.7) +
+        path('M10 67Q33 76 49 66Q67 56 85 69L84 79Q55 96 11 81Z','#6452c6',4.3) +
+        path('M43 45Q52 45 68 40M48 55Q58 54 73 49','none',3.2).replace('stroke-width','stroke="#6257ab" stroke-width');
     const shoe = [white, '#71352b', navy, '#563fa2', navy, '#341f30', navy, navy, '#eb5961', navy, '#6750e8'][
       i
     ];

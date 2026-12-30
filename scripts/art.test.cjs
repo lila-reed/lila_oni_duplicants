@@ -15,11 +15,24 @@ test('11 unique identities, each with a readable transparent icon', async () => 
     assert.ok(m.hasAlpha && m.width === 256 && m.height === 256);
   }
 });
+test('shipped portraits match the current hair, ornaments, shoulders and neckline', async () => {
+  const { svg } = require('../art/costumes.cjs');
+  const { bust } = require('../art/preview.cjs');
+  for (const [i, [name]] of require('../art/crew.json').entries()) {
+    const source = Buffer.from(svg(256, 256, '-120 -88 252 252', bust(i)));
+    const expected = await sharp(source).raw().toBuffer();
+    const installed = await sharp('resources/portraits/' + (817100 + i) + '.png').raw().toBuffer();
+    assert.ok(installed.equals(expected), name + ' portrait is stale. Run npm run art.');
+  }
+});
 test('four complete locales keep personality order and only translate three names in Chinese', () => {
   const all = require('../resources/languages.json');
   const crew = require('../resources/crew.json');
   const names = ['ChatGPT', 'Claude', 'DeepSeek', 'Gemini', 'GLM', 'Grok', 'Hunyuan', 'Kimi', 'MiniMax', 'Qwen', 'Doubao'];
-  const fields = ['options', 'appearance', 'hideSuits', 'suitHelp', 'defaults', 'nameHelp', 'save', 'cancel', 'reset', 'failed', 'about'];
+  const fields = [
+    'options', 'appearance', 'hideSuits', 'suitHelp', 'hideClothes', 'clothesHelp', 'chance', 'chanceHelp',
+    'automatic', 'defaults', 'nameHelp', 'save', 'cancel', 'reset', 'failed', 'about',
+  ];
   assert.deepEqual(Object.keys(all).sort(), ['en', 'ko', 'ru', 'zh']);
   for (const [code, lang] of Object.entries(all)) {
     assert.deepEqual(lang.names, code === 'zh' ? crew.map(row => row[0]) : names);

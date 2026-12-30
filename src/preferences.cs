@@ -17,6 +17,11 @@ namespace Lila.OniDuplicants
         public string Appearance { get; set; }
         public string HideSuits { get; set; }
         public string SuitHelp { get; set; }
+        public string HideClothes { get; set; }
+        public string ClothesHelp { get; set; }
+        public string Chance { get; set; }
+        public string ChanceHelp { get; set; }
+        public string Automatic { get; set; }
         public string Defaults { get; set; }
         public string NameHelp { get; set; }
         public string Save { get; set; }
@@ -27,7 +32,15 @@ namespace Lila.OniDuplicants
 
     internal sealed class Preferences
     {
-        public bool HideSuits { get; set; }
+        public bool HideSuits { get; set; } = true;
+        public bool HideClothes { get; set; } = true;
+        // -1 delegates selection entirely to the game's original picker.
+        private int crewPercent = -1;
+        public int CrewPercent
+        {
+            get => crewPercent;
+            set => crewPercent = Mathf.Clamp(value, -1, 100);
+        }
         public Dictionary<string, string> Names { get; set; } = new Dictionary<string, string>();
 
         internal static Preferences Current { get; private set; } = new Preferences();
@@ -48,8 +61,9 @@ namespace Lila.OniDuplicants
             try
             {
                 if (!File.Exists(FilePath)) return;
-                var settings = JsonConvert.DeserializeObject<Preferences>(File.ReadAllText(FilePath));
-                if (settings == null) return;
+                // A saved 0.6 profile used ordinary clothes and has no HideClothes key.
+                var settings = new Preferences { HideClothes = false };
+                JsonConvert.PopulateObject(File.ReadAllText(FilePath), settings);
                 Current = settings;
                 if (Current.Names == null) Current.Names = new Dictionary<string, string>();
             }
