@@ -410,9 +410,14 @@ function ornament(i, back, side) {
     path('M-50 -44Q-105 -21 -142 -38Q-130 -10 -112 -4L-120 -3Q-102 11 -81 13Z', '#201d34', 4) +
     path('M-122 -25L-92 -18L-96 -25L-68 -17L-81 3L-100 -5L-96 1L-114 -12L-106 -12Z', '#f6f3ff', 2);
   const ears = (x) => (side ? x : pair(x));
-  const point = path('M-83 59L-116 48Q-111 65 -85 78Z', '#fff0e7', 3.4) +
-    stroke('M-105 56L-89 63L-96 65', '#d78178', 2.3);
-  const elf = back ? '' : side ? at(45, 10, 0.82, point) : point + at(-9, 0, 1, mirror(point));
+  // The ear root overlaps the temple. Leave its inner contour open where
+  // it meets the skin and reflect around the cheek centre, not the hair pin.
+  const outline = 'M-59 54Q-76 51 -97 42Q-88 60 -64 69Q-61 70 -58 66';
+  const point = path(outline + 'Z', i === 5 ? '#ffe6cf' : '#fff1e3', 0) +
+    stroke(outline, black, 2.9) +
+    path('M-86 49Q-77 55 -64 56Q-70 58 -67 63Q-78 56 -86 49Z', '#efa49a', 0) +
+    stroke('M-78 53Q-69 57 -64 56L-69 59', '#bc726c', 1.4);
+  const elf = back ? '' : side ? at(-9, 5, 1, point) : point + at(12, 0, 1, mirror(point));
   const left = back || side ? 1 : -1; // asymmetric pins reverse on the rear drawing
   const pin = (x, y, s, art, rot = 0) => at(-left * x, y, s, back ? mirror(art) : art, back ? -rot : rot);
   const crown =

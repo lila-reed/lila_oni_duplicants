@@ -9,35 +9,71 @@ using Frame = KAnim.Anim.Frame;
 namespace Lila.OniDuplicants
 {
     // KAnim bakes every element's transform once, during loading. Give the
-    // two optional accessories their own pins, transparent on other builds.
+    // custom upper arms and accessories separate pins, transparent on other builds.
     // For poses needing a different drawing order keep a separate render
     // frame. Navigation, events, facial expressions and the animation clock
     // all continue to use the original indices.
     internal static class Motion
     {
         internal const string Tail = "lila_tail", Wings = "lila_wings";
+        internal const string Badge = "lila_badge", Shoulder = "lila_shoulder", Cap = "lila_sleeve";
         private static readonly KAnimHashedString Torso = "torso", Belt = "belt", Pelvis = "pelvis",
             Head = "snapto_headshape", Lips = "snapto_mouth", Eyes = "snapto_eyes",
             Hair = "snapto_hair", Hat = "snapto_hat", HatHair = "snapto_hat_hair", Always = "snapto_hair_always",
             Upper = "arm_upper", Sleeve = "arm_sleeve", Lower = "arm_lower", ShortSleeve = "arm_lower_sleeve",
-            Hand = "hand_paint", Cuff = "cuff", Plume = Tail, Feathers = Wings;
+            Hand = "hand_paint", Cuff = "cuff", Plume = Tail, Feathers = Wings,
+            Marker = Badge, ArmPin = Shoulder, SleevePin = Cap;
 
         private sealed class Table
         {
             internal int[] pose;
-            internal int[] shoulder;
         }
         private static readonly Dictionary<HashedString, Table> Tables = new Dictionary<HashedString, Table>();
 
-        private static void Slot(KBatchGroupData data, KAnimHashedString name)
+        private static void Slot(KBatchGroupData data, KAnimHashedString name, KAnim.Build.Symbol source = null)
         {
             int start = data.symbolFrameInstances.Count, index = data.GetSymbolCount();
+            int count = source?.numFrames ?? 1;
+            var lookup = new int[source?.frameLookup.Length ?? 1];
+            for (int i = 0; i < lookup.Length; i++)
+                lookup[i] = source == null ? start : source.frameLookup[i] < 0 ? -1 :
+                    start + source.frameLookup[i] - source.firstFrameIdx;
             data.AddBuildSymbol(new KAnim.Build.Symbol
             {
                 build = data.GetSymbol(Torso).build, hash = name, firstFrameIdx = start,
-                numFrames = 1, numLookupFrames = 1, frameLookup = new[] { start }, symbolIndexInSourceBuild = index
+                numFrames = count, numLookupFrames = lookup.Length, frameLookup = lookup, symbolIndexInSourceBuild = index
             });
-            data.symbolFrameInstances.Add(new KAnim.Build.SymbolFrameInstance { symbolIdx = index, duration = 1 });
+            for (int i = 0; i < count; i++)
+                data.symbolFrameInstances.Add(new KAnim.Build.SymbolFrameInstance { symbolIdx = index, duration = 1 });
+        }
+
+        // Express each upper-arm pivot in the torso's own plane. Move it off
+        // the collar toward the sleeve seam. Rotate the width axis with the
+        // adjusted bone, preserving the elbow and the hand/tool trajectory.
+        private static Matrix2x3 FitShoulder(Matrix2x3 arm, Matrix2x3 t, int frame)
+        {
+            float det = t.m00 * t.m11 - t.m01 * t.m10;
+            if (Mathf.Abs(det) < .05f) return arm;
+            float x = arm.m02 - t.m02, y = arm.m12 - t.m12;
+            float u = (t.m11 * x - t.m01 * y) / det;
+            float v = (t.m00 * y - t.m10 * x) / det;
+            if (v < -130f || v > -48f || Mathf.Abs(u) > 65f) return arm;
+            float spread = Mathf.Clamp(u / 16f, -1, 1) * Mathf.Clamp(36f - Mathf.Abs(u), 0, 14f);
+            float drop = Mathf.Clamp(-76f - v, 0, 13f);
+            float dx = spread * t.m00 + drop * t.m01;
+            float dy = spread * t.m10 + drop * t.m11;
+            float length = frame < 3 ? 49f : 109f;
+            float ax = arm.m01, ay = arm.m11;
+            float nx = ax - dx / length, ny = ay - dy / length;
+            float dot = ax * nx + ay * ny, cross = ax * ny - ay * nx;
+            float mag = Mathf.Sqrt(dot * dot + cross * cross);
+            if (mag < .05f || dot <= 0) return arm;
+            float px = arm.m00, py = arm.m10;
+            arm.m00 = (px * dot - py * cross) / mag;
+            arm.m10 = (px * cross + py * dot) / mag;
+            arm.m01 = nx; arm.m11 = ny;
+            arm.m02 += dx; arm.m12 += dy;
+            return arm;
         }
 
         [HarmonyPatch(typeof(KGlobalAnimParser), nameof(KGlobalAnimParser.PostParse))]
@@ -49,40 +85,57 @@ namespace Lila.OniDuplicants
                     data.GetSymbol(Sleeve) == null || data.GetSymbol(Plume) != null) return;
                 var frames = data.animFrames;
                 var elements = data.frameElements;
-                int count = frames.Count, cursor = 0;
-                // Never rewrite a non-contiguous or already extended foreign layout.
-                foreach (var f in frames)
+                int count = frames.Count, cursor = 0, extra = 0, maxExtra = 0;
+                var additions = new byte[count];
+                // Keep existing indices and draw order. An upper-arm copy
+                // costs one element, instead of duplicating a whole frame.
+                for (int i = 0; i < count; i++)
                 {
-                    if (f.firstElementIdx != cursor || f.numElements > 118) return;
-                    cursor += f.numElements;
+                    var f = frames[i];
+                    if (f.firstElementIdx != cursor) return;
+                    int add = 3;
+                    for (int j = 0; j < f.numElements; j++)
+                    {
+                        var id = elements[cursor++].symbol;
+                        if (id == Sleeve || id == Upper) add++;
+                    }
+                    if (f.numElements + add > 120) return;
+                    additions[i] = (byte)add;
+                    extra += add;
+                    maxExtra = Math.Max(maxExtra, add);
                 }
                 if (cursor != elements.Count) return;
                 Slot(data, Feathers);
                 Slot(data, Plume);
-                var table = new Table { pose = new int[count], shoulder = new int[count] };
+                Slot(data, Marker);
+                Slot(data, ArmPin, data.GetSymbol(Upper));
+                Slot(data, SleevePin, data.GetSymbol(Sleeve));
+                var table = new Table { pose = new int[count] };
                 Tables[data.groupID] = table;
 
-                // Expand from the end, leaving native symbol order and all frame numbers intact.
-                // The body group is large. Do not keep a second full set of frame elements.
-                int expanded = elements.Count + 2 * count;
-                // Reserve the measured U60 alternate layers too, avoiding a
-                // capacity doubling near the end of this large build.
-                elements.Capacity = Math.Max(elements.Capacity, expanded + count * 12);
+                int expanded = elements.Count + extra;
+                elements.Capacity = Math.Max(elements.Capacity, expanded + count * 15);
                 while (elements.Count < expanded) elements.Add(default);
+                int dest = expanded;
                 for (int i = count - 1; i >= 0; --i)
                 {
                     var f = frames[i];
-                    int from = f.firstElementIdx;
-                    f.firstElementIdx += i * 2;
+                    elements[--dest] = new LayerPart { symbol = Plume };
+                    elements[--dest] = new LayerPart { symbol = Feathers };
                     for (int j = f.numElements - 1; j >= 0; --j)
-                        elements[f.firstElementIdx + j] = elements[from + j];
-                    int end = f.firstElementIdx + f.numElements;
-                    elements[end] = new LayerPart { symbol = Feathers };
-                    elements[end + 1] = new LayerPart { symbol = Plume };
-                    f.numElements += 2;
+                    {
+                        var original = elements[f.firstElementIdx + j];
+                        elements[--dest] = original;
+                        if (original.symbol != Sleeve && original.symbol != Upper) continue;
+                        original.symbol = original.symbol == Sleeve ? SleevePin : ArmPin;
+                        elements[--dest] = original;
+                    }
+                    elements[--dest] = new LayerPart { symbol = Marker };
+                    f.firstElementIdx = dest;
+                    f.numElements += additions[i];
                     frames[i] = f;
                 }
-                data.UpdateMaxVisibleSymbols(data.maxVisibleSymbols + 2);
+                data.UpdateMaxVisibleSymbols(data.maxVisibleSymbols + maxExtra);
                 var scratch = new List<LayerPart>(120);
                 foreach (var anim in data.anims)
                 {
@@ -127,6 +180,24 @@ namespace Lila.OniDuplicants
                         float swing = Mathf.Sin(phase - .78f);
                         bool folded = torso.frame == 2 || (torso.frame >= 10 && torso.frame <= 12);
                         var t = torso.transform;
+                        if (hasHead && !emerging)
+                        {
+                            var badge = torso;
+                            badge.symbol = Marker;
+                            badge.frame = 0;
+                            // Clear the ponytails and hair ornaments even on wide rear views.
+                            badge.transform = new Matrix2x3 {
+                                m00 = 1, m11 = 1, m02 = face.m02 + 133, m12 = face.m12 - 156
+                            };
+                            elements[f.firstElementIdx] = badge;
+                        }
+                        for (int j = f.firstElementIdx + 1; j < end; j++)
+                        {
+                            var arm = elements[j];
+                            if (arm.symbol != SleevePin && arm.symbol != ArmPin) continue;
+                            arm.transform = FitShoulder(arm.transform, t, arm.frame);
+                            elements[j] = arm;
+                        }
                         float lean = Mathf.Clamp(t.m10, -.55f, .55f);
                         float beat = Mathf.Sin(phase + .94f);
                         var tail = torso;
@@ -165,7 +236,7 @@ namespace Lila.OniDuplicants
                                 e.transform = face;
                                 Shift(ref e.transform, face, e.frame == 17 ? 32 : 19, e.frame == 17 ? -93 : -53);
                             }
-                            if (pole && (e.symbol == Sleeve || e.symbol == Upper))
+                            if (pole && (e.symbol == SleevePin || e.symbol == ArmPin))
                                 e.transform = Local(e.transform, 0, 15, .78f, 1, 0, 0);
                             if ((soft || rear) && (e.symbol == Belt || e.symbol == Pelvis))
                             {
@@ -186,22 +257,6 @@ namespace Lila.OniDuplicants
                             if (!lying) LiftWings(scratch, 0, scratch.Count - 2);
                         }
                         table.pose[idx] = Append(data, f, scratch);
-                        if (!idle || rear) continue;
-                        // Seed's shoulder armour has a lower socket. Move the shoulder
-                        // end first and compensate down the upper arm to keep the elbow.
-                        for (int j = 0; j < scratch.Count; ++j)
-                        {
-                            var e = scratch[j];
-                            if (e.symbol != Sleeve && e.symbol != Upper) continue;
-                            var m = e.transform;
-                            float dx = (m.m02 < t.m02 ? -1 : 1) * 5f;
-                            float dy = 12f + 2f * Mathf.Sin(phase + .28f);
-                            m.m02 += dx; m.m12 += dy;
-                            m.m01 -= dx / 49f; m.m11 -= dy / 49f;
-                            e.transform = m;
-                            scratch[j] = e;
-                        }
-                        table.shoulder[idx] = Append(data, f, scratch);
                     }
                 }
                 Debug.Log($"[Lila.OniDuplicants] Motion {count} native, {frames.Count - count} alternate frames");
@@ -229,7 +284,7 @@ namespace Lila.OniDuplicants
                 var part = parts[i];
                 if (part.symbol != Head) continue;
                 parts.RemoveAt(i);
-                parts.Insert(0, part);
+                parts.Insert(1, part);
                 break;
             }
             for (int i = 1; i < parts.Count; ++i)
@@ -237,7 +292,7 @@ namespace Lila.OniDuplicants
                 var part = parts[i];
                 if (part.symbol != Lips) continue;
                 parts.RemoveAt(i);
-                parts.Insert(0, part);
+                parts.Insert(1, part);
                 break;
             }
         }
@@ -268,13 +323,15 @@ namespace Lila.OniDuplicants
         private static void BringForward(List<LayerPart> parts, bool rear)
         {
             // Stable partition, keeping fingers in front of cuffs and hats above hair.
-            int front = 0;
-            for (int i = 0; i < parts.Count; ++i)
+            // The first slot is reserved for the equipment icon.
+            int front = 1;
+            for (int i = 1; i < parts.Count; ++i)
             {
                 var e = parts[i];
                 var s = e.symbol;
                 if (rear ? (s != Hat && s != Hair && s != HatHair && s != Always)
-                         : (s != Hand && s != Cuff && s != ShortSleeve && s != Lower && s != Sleeve && s != Upper))
+                         : (s != Hand && s != Cuff && s != ShortSleeve && s != Lower && s != Sleeve && s != Upper &&
+                            s != ArmPin && s != SleevePin))
                     continue;
                 if (i != front) { parts.RemoveAt(i); parts.Insert(front, e); }
                 front++;
@@ -307,7 +364,7 @@ namespace Lila.OniDuplicants
                 if ((uint)i >= table.pose.Length || table.pose[i] == 0) return;
                 int code = Chibi.Style(actor);
                 if (code < 0) return;
-                int frame = code == Crew.First + 10 && table.shoulder[i] != 0 ? table.shoulder[i] : table.pose[i];
+                int frame = table.pose[i];
                 // U60 AnimInstanceData starts with a float frame index. Only change
                 // this instance's submitted copy, never the controller's real frame.
                 var data = output_bytes.Reinterpret<float>(1);

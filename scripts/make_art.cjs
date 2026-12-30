@@ -7,6 +7,7 @@ const { expandBuild, hash, inkBounds, frameBox } = require('./atlas.cjs');
 const { crew, svg, at } = require('../art/costumes.cjs');
 const { head, sockets, mouth, cheek, glove } = require('../art/faces.cjs');
 const { outfit, attachment } = require('../art/outfits.cjs');
+const { badge } = require('../art/equipment.cjs');
 const { bust, model } = require('../art/preview.cjs');
 const root = 'obj/spriter/catalog',
   output = 'resources/anim/assets/lila_crew';
@@ -15,6 +16,7 @@ const root = 'obj/spriter/catalog',
 const offsets = [-2, -5, 3, -6, 7, 1, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, -7, -2, 0, -4];
 const repeated = (n, ...dims) => Array(n).fill(dims);
 const poses = {
+  equipment: repeated(3, 0, 0, 64, 64),
   wings: repeated(1, 0, -60, 296, 152),
   tail: repeated(1, 0, -14, 368, 160),
   headshape: repeated(4, 6, -31, 376, 364),
@@ -75,8 +77,9 @@ poses.arm_upper = poses.arm_sleeve;
 poses.arm_lower = poses.arm_lower_sleeve;
 poses.leg_skin = poses.leg;
 // These pieces are rendered by the character's own animation controller.
-const shared = new Set(['hand_paint', 'arm_lower', 'arm_upper']);
+const shared = new Set(['equipment', 'hand_paint', 'arm_lower', 'arm_upper']);
 const views = {
+  equipment: '-32 -32 64 64',
   wings: '-148 -136 296 152',
   tail: '-184 -94 368 160',
   hair: '-188 -124 376 400',
@@ -97,6 +100,8 @@ const views = {
 };
 function render(i, part, f) {
   switch (part) {
+    case 'equipment':
+      return badge(f);
     case 'hair':
     case 'hat_hair':
       return (f === 1 ? backLocks(i) : '') + hair(i, f, part === 'hat_hair');
@@ -149,7 +154,7 @@ async function build() {
       for (const [f, box] of frames.entries()) {
         const [, , w, h] = box;
         const drawing = render(i, part, poseNumber(part, f));
-        const quality = density[part] ?? 0.75;
+        const quality = part === 'equipment' ? 1.5 : density[part] ?? 0.75;
         const width = Math.round(w * quality),
           height = Math.round(h * quality);
         const key = width + 'x' + height + drawing;

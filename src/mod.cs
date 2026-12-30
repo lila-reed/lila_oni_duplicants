@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using HarmonyLib;
 using KMod;
-using Newtonsoft.Json;
 using UnityEngine;
 
 namespace Lila.OniDuplicants
@@ -14,6 +13,8 @@ namespace Lila.OniDuplicants
         public override void OnLoad(Harmony harmony)
         {
             Folder = Path.GetDirectoryName(typeof(Mod).Assembly.Location);
+            ModOptions.Title = mod.title;
+            Preferences.Load();
             base.OnLoad(harmony);
             Portraits.Install(harmony);
         }
@@ -46,9 +47,8 @@ namespace Lila.OniDuplicants
             var db = Db.Get();
             var parts = __instance;
             var file = Assets.GetAnim("lila_crew_kanim");
-            var rows = JsonConvert.DeserializeObject<string[][]>(
-                File.ReadAllText(Path.Combine(Mod.Folder, "crew.json")));
-            if (file == null || rows.Length != Ids.Length)
+            var language = Preferences.Text;
+            if (file == null || language.Names.Length != Ids.Length || language.Descriptions.Length != Ids.Length)
                 throw new InvalidDataException("Lila crew atlas or manifest is missing or inconsistent.");
             for (int i = 0; i < Ids.Length; i++)
             {
@@ -66,7 +66,7 @@ namespace Lila.OniDuplicants
                     slot.accessories.Add(acc);
                     HashCache.Get().Add(acc.IdHash.HashValue, id);
                 }
-                string name = rows[i][0], description = rows[i][1];
+                string name = language.Names[i], description = language.Descriptions[i];
                 Strings.Add("STRINGS.DUPLICANTS.PERSONALITIES." + key + ".NAME", name);
                 Strings.Add("STRINGS.DUPLICANTS.PERSONALITIES." + key + ".DESC", description);
                 var p = new Personality(key, name, src.genderStringKey, src.personalityType,

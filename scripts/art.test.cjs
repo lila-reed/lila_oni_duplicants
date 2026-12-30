@@ -15,6 +15,30 @@ test('11 unique identities, each with a readable transparent icon', async () => 
     assert.ok(m.hasAlpha && m.width === 256 && m.height === 256);
   }
 });
+test('four complete locales keep personality order and only translate three names in Chinese', () => {
+  const all = require('../resources/languages.json');
+  const crew = require('../resources/crew.json');
+  const names = ['ChatGPT', 'Claude', 'DeepSeek', 'Gemini', 'GLM', 'Grok', 'Hunyuan', 'Kimi', 'MiniMax', 'Qwen', 'Doubao'];
+  const fields = ['options', 'appearance', 'hideSuits', 'suitHelp', 'defaults', 'nameHelp', 'save', 'cancel', 'reset', 'failed', 'about'];
+  assert.deepEqual(Object.keys(all).sort(), ['en', 'ko', 'ru', 'zh']);
+  for (const [code, lang] of Object.entries(all)) {
+    assert.deepEqual(lang.names, code === 'zh' ? crew.map(row => row[0]) : names);
+    assert.equal(lang.descriptions.length, names.length);
+    for (const s of [...lang.descriptions, ...fields.map(k => lang[k])]) {
+      assert.ok(typeof s === 'string' && s.trim().length > 0, code);
+    }
+  }
+  assert.deepEqual(all.zh.names.filter((s, i) => s !== names[i]), ['混元', '千问', '豆包']);
+  assert.deepEqual(all.zh.descriptions, crew.map(row => row[1]));
+});
+
+test('three suit markers have distinct shapes even without color', () => {
+  const { badge } = require('../art/equipment.cjs');
+  const shapes = [0, 1, 2].map(n => badge(n).replace(/#[0-9a-f]{6}/gi, '#ccc'));
+  assert.equal(new Set(shapes).size, 3);
+  assert.throws(() => badge(3), /Unexpected suit frame/);
+});
+
 test('detached wings and tails reproduce each pose without duplicating the art on clothes', () => {
   const { outfit, attachment } = require('../art/outfits.cjs');
   for (let i = 0; i < 11; i++) {
@@ -37,12 +61,12 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
   const b = fs.readFileSync(dir + '_build.bytes');
   assert.equal(b.toString('ascii', 0, 4), 'BILD');
   assert.equal(b.readInt32LE(4), 10);
-  assert.equal(b.readInt32LE(8), 228);
-  assert.equal(b.readInt32LE(12), 3364);
+  assert.equal(b.readInt32LE(8), 229);
+  assert.equal(b.readInt32LE(12), 3367);
   const expected = new Map();
   for (let i = 0; i < 11; i++) {
     for (const [part, n] of Object.entries({
-      ...(i ? {} : { hand_paint: 48, arm_lower: 3, arm_upper: 8 }),
+      ...(i ? {} : { hand_paint: 48, arm_lower: 3, arm_upper: 8, equipment: 3 }),
       ...(i === 0 ? { wings: 1 } : {}),
       ...([0, 2, 3, 4].includes(i) ? { tail: 1 } : {}),
       headshape: 4,
@@ -70,7 +94,7 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
     }
   }
   let p = 20 + b.readInt32LE(16);
-  for (let j = 0; j < 228; j++) {
+  for (let j = 0; j < 229; j++) {
     const key = b.readInt32LE(p),
       n = b.readInt32LE(p + 16);
     assert.equal(n, expected.get(key));

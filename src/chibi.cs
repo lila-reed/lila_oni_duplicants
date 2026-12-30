@@ -18,6 +18,8 @@ namespace Lila.OniDuplicants
         private const int CheekLayer = 2;
         private readonly KAnim.Build atlas;
         private readonly int code;
+        private readonly WearableAccessorizer wearer;
+        private readonly KAnim.Build.Symbol sleeve, upper, badges;
         private readonly KBatchedAnimController controller;
         private readonly SymbolOverrideController swaps;
         private bool awaitingFirstFrame = true;
@@ -33,6 +35,10 @@ namespace Lila.OniDuplicants
             this.controller = controller;
             swaps = controller.GetComponent<SymbolOverrideController>();
             atlas = Assets.GetAnim("lila_crew_kanim").GetData().build;
+            wearer = controller.GetComponent<WearableAccessorizer>();
+            sleeve = Part("arm_sleeve");
+            upper = Part("arm_upper", true);
+            badges = Part("equipment", true);
             Eyes = Part("eyes");
             Mouth = Part("mouth");
             ProfileMouth = Part("profile_mouth");
@@ -45,6 +51,9 @@ namespace Lila.OniDuplicants
             string key = name + "_" + (shared ? Crew.First : code);
             return atlas.GetSymbol(key) ?? throw new InvalidOperationException("Missing KAnim symbol " + key);
         }
+
+        internal static bool Bound(KBatchedAnimController controller) =>
+            controller != null && Active.TryGetValue(controller, out _);
 
         internal static void Apply(Accessorizer accessories)
         {
@@ -70,7 +79,11 @@ namespace Lila.OniDuplicants
                     previous.ClearAttachments();
                 Active.Remove(controller);
             }
-            if (hair == null || hair.animFile == null || hair.animFile.name != "lila_crew_kanim") return;
+            if (hair == null || hair.animFile == null || hair.animFile.name != "lila_crew_kanim")
+            {
+                if (previous != null) SuitDisplay.Refresh(previous.wearer);
+                return;
+            }
             if (!int.TryParse(hair.Id.Substring("hair_".Length), out int code) ||
                 code < Crew.First || code >= Crew.First + Crew.Ids.Length) return;
 
@@ -90,6 +103,7 @@ namespace Lila.OniDuplicants
             if (index == 0 || (index >= 2 && index <= 4))
                 swaps.AddSymbolOverride(Motion.Tail, look.Part("tail"));
             if (index == 0) swaps.AddSymbolOverride(Motion.Wings, look.Part("wings"));
+            SuitDisplay.Refresh(look.wearer);
             controller.onAnimEnter += look.UpdatePose;
             look.UpdatePose(HashedString.Invalid);
         }
@@ -103,10 +117,11 @@ namespace Lila.OniDuplicants
         }
 
         private static readonly KAnimHashedString[] Tucked = {
-            "snapto_hair", "snapto_hair_always", "snapto_hat_hair", Motion.Tail, Motion.Wings
+            "snapto_hair", "snapto_hair_always", "snapto_hat_hair", Motion.Tail, Motion.Wings,
+            Motion.Shoulder, Motion.Cap, Motion.Badge
         };
 
-        private bool covered;
+        private bool helmeted;
         private KAnim.Build.Symbol helmet;
 
         private void ClearAttachments()
@@ -116,7 +131,63 @@ namespace Lila.OniDuplicants
             for (int n = 3; n < Tucked.Length; ++n)
             {
                 var slot = group.GetSymbol(Tucked[n]);
-                if (slot != null) controller.SetSymbolOverride(slot.firstFrameIdx, ref empty);
+                if (slot == null) continue;
+                for (int i = 0; i < slot.numFrames; ++i)
+                    controller.SetSymbolOverride(slot.firstFrameIdx + i, ref empty);
+            }
+        }
+
+        private void FitOutfit()
+        {
+            var manager = KAnimBatchManager.Instance();
+            var group = manager.GetBatchGroupData(controller.batchGroupID);
+            var marker = group.GetSymbol(Motion.Badge);
+            if (marker == null) return;
+            int index = swaps.GetAtlasIdx(atlas.GetTexture(0));
+            if (index < 0) return;
+            var source = manager.GetBatchGroupData(atlas.batchTag);
+            var empty = new KAnim.Build.SymbolFrameInstance { buildImageIdx = index };
+
+            void MoveArm(KAnimHashedString original, KAnimHashedString adjusted, KAnim.Build.Symbol art)
+            {
+                var from = group.GetSymbol(original);
+                var to = group.GetSymbol(adjusted);
+                if (from == null || to == null) return;
+                for (int i = 0; i < from.numFrames; ++i)
+                    controller.SetSymbolOverride(from.firstFrameIdx + i, ref empty);
+                controller.SetSymbolOverrides(to.firstFrameIdx, to.numFrames, index, source,
+                    art.firstFrameIdx, art.numFrames);
+            }
+
+            MoveArm("arm_upper", Motion.Shoulder, upper);
+            MoveArm("arm_sleeve", Motion.Cap, sleeve);
+            int variant = SuitDisplay.Badge(wearer);
+            if (variant < 0) controller.SetSymbolOverride(marker.firstFrameIdx, ref empty);
+            else controller.SetSymbolOverrides(marker.firstFrameIdx, 1, index, source,
+                badges.firstFrameIdx + variant, 1);
+        }
+
+        // The game's oxygen mask uses the goggles pin. Its stock reservoir
+        // reaches above the eyes on these smaller faces. Scale just the three
+        // submitted rectangles, keeping the valve near the mouth.
+        private void FitMask(KAnim.Build.Symbol mask)
+        {
+            var manager = KAnimBatchManager.Instance();
+            var target = manager.GetBatchGroupData(controller.batchGroupID).GetSymbol("snapto_goggles");
+            if (target == null || mask.numFrames != 3 || target.numFrames != 3) return;
+            var texture = mask.build.GetTexture(0);
+            int atlas = controller.GetBatch().atlases.GetAtlasIdx(texture);
+            if (atlas < 0) atlas = swaps.GetAtlasIdx(texture);
+            if (atlas < 0) return;
+            var source = manager.GetBatchGroupData(mask.build.batchTag);
+            for (int i = 0; i < 3; i++)
+            {
+                var frame = source.symbolFrameInstances[mask.firstFrameIdx + i];
+                var shift = i == 0 ? new Vector2(-8, 27) : i == 1 ? new Vector2(9, 20) : new Vector2(-13, 26);
+                frame.bboxMin = frame.bboxMin * .62f + shift;
+                frame.bboxMax = frame.bboxMax * .62f + shift;
+                frame.buildImageIdx = atlas;
+                controller.SetSymbolOverride(target.firstFrameIdx + i, ref frame);
             }
         }
 
@@ -143,7 +214,7 @@ namespace Lila.OniDuplicants
         }
         internal static int Style(KBatchedAnimController controller)
         {
-            return Active.TryGetValue(controller, out var look) && !look.covered ? look.code : -1;
+            return Active.TryGetValue(controller, out var look) && !look.helmeted ? look.code : -1;
         }
 
         private void UpdatePose(HashedString _)
@@ -360,19 +431,29 @@ namespace Lila.OniDuplicants
                 System.Collections.Generic.List<SymbolOverrideController.SymbolEntry> ___symbolOverrides, FaceGraph ___faceGraph)
             {
                 if (___animController == null || !Active.TryGetValue(___animController, out var look)) return;
-                look.covered = false;
+                look.helmeted = false;
+                // ApplyOverrides sorts by priority, so the last entry for a slot wins.
+                KAnim.Build.Symbol mask = null;
+                foreach (var entry in ___symbolOverrides)
+                    if (entry.targetSymbol == "snapto_goggles") mask = entry.sourceSymbol;
+                if (mask?.build.name == "mask_oxygen") look.FitMask(mask);
                 foreach (var part in ___symbolOverrides)
                 {
                     if (part.priority <= 0 || part.targetSymbol != "torso" || part.sourceSymbol.build == look.atlas) continue;
-                    look.covered = true;
                     string name = part.sourceSymbol.build.name;
                     if (name.StartsWith("body_oxygen", StringComparison.OrdinalIgnoreCase) ||
                         name.StartsWith("body_jetpack", StringComparison.OrdinalIgnoreCase) ||
                         name.StartsWith("body_leadsuit", StringComparison.OrdinalIgnoreCase))
+                    {
+                        look.helmeted = true;
                         look.FitHelmet();
+                    }
+                    // Ordinary clothing keeps its own sleeves, but still needs
+                    // the hand in front of long hair and the rear locks outside.
                     else look.ClearAttachments();
                     return;
                 }
+                look.FitOutfit();
                 if (!__instance.applySymbolOverridesEveryFrame || !look.checkRaisedHead) return;
                 FacePlacement.FitCrown(___animController, __instance, look.atlas, ___symbolOverrides);
                 if (look.eyePose == EyePose.Chew && ___animController.CurrentAnim != null)

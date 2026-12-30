@@ -25,7 +25,9 @@ function head(i, f) {
   const ear = path('M-3 -8Q-17 -12 -14 2Q-12 14 2 10Z', tint, 2.9) + line('M-10 -2Q-6 -5 -5 4', '#d49189', 2);
   const left = x - r, right = x + r, bottom = x + (side ? 20 : 0);
   const chinWidth = r * jaw;
-  let out = at(left + 4, cheekY, .9, ear) +
+  // Pointed ears for ChatGPT and Grok are drawn with the hair ornaments.
+  // Avoid a second rounded ear showing through the profile or rear hair.
+  let out = i === 0 || i === 5 ? '' : at(left + 4, cheekY, .9, ear) +
     (side ? '' : at(right - 4, cheekY, .9, scale(-1, 1, ear)));
   // Match the two arcs at the chin. The measured jaw controls the width
   // at lip level, independently of face height and the eye sockets.
@@ -255,12 +257,13 @@ function lips(i, frame) {
       smile('M-7 0Q0 3 8 -2'),
       parted(.96, 1, 'fang'),
       smile('M-9 -1Q-3 4 8 -2') + dot(8, -2, .78, '#a7745e'),
-      smile('M-6 -1Q0 3 6 -1'),
+      smile('M-5 -1Q0 3 5 -1'),
       parted(1, 1.12, 'edge'),
       parted(.56, .52),
       parted(.85, 1, 'edge'),
     ];
-    return frame === 22 && [1, 4, 6, 7].includes(i) ? line('M-12 -2Q-1 9 12 -2', ink, 3.1) : calm[i];
+    if (frame === 22 && i === 7) return line('M-8.6 -1.5Q-1 6 8.6 -1.5', ink, 2.4);
+    return frame === 22 && [1, 4, 6].includes(i) ? line('M-12 -2Q-1 9 12 -2', ink, 3.1) : calm[i];
   }
   if ([1, 10, 18, 26, 30, 37].includes(frame)) return frown(i);
   if (frame === 8 || frame === 29) return cheer(i);
