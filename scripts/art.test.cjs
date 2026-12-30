@@ -45,6 +45,26 @@ test('four complete locales keep personality order and only translate three name
   assert.deepEqual(all.zh.descriptions, crew.map(row => row[1]));
 });
 
+test('each recruit has a distinct in-game story in the chosen language', () => {
+  const all = require('../resources/languages.json');
+  const terms = {
+    zh: [/\p{Script=Han}/u, '碎石机', '好吃哈奇'],
+    en: [/\p{Script=Latin}/u, 'Rock Crusher', 'Hatch'],
+    ko: [/\p{Script=Hangul}/u, '쇄석기', '주둥가리'],
+    ru: [/\p{Script=Cyrillic}/u, 'камнедробитель', 'копател'],
+  };
+  for (const [code, { descriptions, names }] of Object.entries(all)) {
+    const [script, crusher, hatch] = terms[code];
+    assert.equal(new Set(descriptions).size, names.length, code);
+    for (const [index, story] of descriptions.entries()) {
+      assert.match(story, script, names[index]);
+      assert.doesNotMatch(story, /[<>{}\r\n]/, names[index]);
+    }
+    assert.ok(descriptions[names.indexOf('Kimi')].includes(crusher), code);
+    assert.ok(descriptions[names.indexOf('MiniMax')].includes(hatch), code);
+  }
+});
+
 test('three suit markers have distinct shapes even without color', () => {
   const { badge } = require('../art/equipment.cjs');
   const shapes = [0, 1, 2].map(n => badge(n).replace(/#[0-9a-f]{6}/gi, '#ccc'));

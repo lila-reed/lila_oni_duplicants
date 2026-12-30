@@ -26,20 +26,43 @@ namespace Lila.OniDuplicants
     internal static class Crew
     {
         internal const int First = 817100;
-        internal static readonly string[] Ids = {
-            "CHATGPT", "CLAUDE", "DEEPSEEK", "GEMINI", "GLM", "GROK",
-            "HUNYUAN", "KIMI", "MINIMAX", "QWEN", "SEED"
+        // Row order is part of the saved accessory IDs. Keep the original
+        // appearance templates, but give the new personalities their own traits.
+        internal static readonly (string Id, string Template, string Stress, string Joy, string Interest)[] Profiles = {
+            ("CHATGPT",  "GOSSMANN", "UglyCrier",  "BalloonArtist",   "MedicalAid"),
+            ("CLAUDE",   "CATALINA", "Banshee",    "SuperProductive", "Research"),
+            ("DEEPSEEK", "BUBBLES",  "BingeEater", "SuperProductive", "Research"),
+            ("GEMINI",   "LEIRA",    "UglyCrier",  "SparkleStreaker", "Art"),
+            ("GLM",      "PEI",      "BingeEater", "StickerBomber",   "Basekeeping"),
+            ("GROK",     "MARIE",    "Aggressive", "SparkleStreaker", "Mining"),
+            ("HUNYUAN",  "CAMILLE",  "UglyCrier",  "BalloonArtist",   "Building"),
+            ("KIMI",     "NISBET",   "Banshee",    "HappySinger",     "Technicals"),
+            ("MINIMAX",  "ELLIE",    "Banshee",    "StickerBomber",   "Ranching"),
+            ("QWEN",     "LINDSAY",  "BingeEater", "BalloonArtist",   "Cooking"),
+            ("SEED",     "ADA",      "UglyCrier",  "HappySinger",     "Art")
         };
-        // Borrow only game-defined face indices, voice settings and reactions.
-        private static readonly string[] Templates = {
-            "GOSSMANN", "CATALINA", "BUBBLES", "LEIRA", "PEI", "MARIE",
-            "CAMILLE", "NISBET", "ELLIE", "LINDSAY", "ADA"
-        };
+        internal static readonly string[] Ids = Profiles.Select(p => p.Id).ToArray();
 
         internal static bool IsMember(Personality p)
         {
             int index = p.hair - First;
             return index >= 0 && index < Ids.Length && p.Id == "LILA_" + Ids[index];
+        }
+
+        private static Personality CreatePersonality(int index, Personality src, string name, string description)
+        {
+            var profile = Profiles[index];
+            int code = First + index;
+            // Some original personalities have a blank sticker prefix. ONI only
+            // substitutes its standard prefix for null, not for an empty string.
+            var sticker = profile.Joy == "StickerBomber" && string.IsNullOrWhiteSpace(src.stickerType)
+                ? "sticker" : src.stickerType;
+            return new Personality("LILA_" + profile.Id, name, src.genderStringKey, src.personalityType,
+                profile.Stress, profile.Joy, sticker, src.congenitaltrait,
+                src.headShape, src.mouth, code, src.eyes, code, src.body,
+                code, code, src.foot, src.hand, code, src.leg,
+                src.arm_skin, src.leg_skin, description, true, src.graveStone, src.model,
+                src.speech_mouth) { requiredDlcId = "" };
         }
 
         private static void Postfix(Database.AccessorySlots __instance)
@@ -54,7 +77,7 @@ namespace Lila.OniDuplicants
             {
                 string key = "LILA_" + Ids[i];
                 if (db.Personalities.TryGet(key) != null) continue;
-                var src = db.Personalities.Get(Templates[i]);
+                var src = db.Personalities.Get(Profiles[i].Template);
                 int code = First + i;
                 foreach (var slot in new[] {parts.Hair, parts.HatHair, parts.Body, parts.Arm, parts.ArmLower, parts.Neck, parts.Cuff, parts.Belt, parts.Pelvis})
                 {
@@ -69,13 +92,7 @@ namespace Lila.OniDuplicants
                 string name = language.Names[i], description = language.Descriptions[i];
                 Strings.Add("STRINGS.DUPLICANTS.PERSONALITIES." + key + ".NAME", name);
                 Strings.Add("STRINGS.DUPLICANTS.PERSONALITIES." + key + ".DESC", description);
-                var p = new Personality(key, name, src.genderStringKey, src.personalityType,
-                    src.stresstrait, src.joyTrait, src.stickerType, src.congenitaltrait,
-                    src.headShape, src.mouth, code, src.eyes, code, src.body,
-                    code, code, src.foot, src.hand, code, src.leg,
-                    src.arm_skin, src.leg_skin, description, true, src.graveStone, src.model,
-                    src.speech_mouth) { requiredDlcId = "" };
-                db.Personalities.Add(p);
+                db.Personalities.Add(CreatePersonality(i, src, name, description));
                 var texture = new Texture2D(2, 2);
                 if (!texture.LoadImage(File.ReadAllBytes(Path.Combine(Mod.Folder, "portraits", code + ".png"))))
                     throw new InvalidDataException("Unreadable icon " + key);
@@ -85,6 +102,26 @@ namespace Lila.OniDuplicants
                 Assets.Sprites[sprite.name] = sprite;
                 Debug.Log("[Lila.OniDuplicants] Registered " + key + " / " + name + " / " + code);
             }
+        }
+    }
+
+    // Let ONI budget the usual 1–3 interests, filter incompatible traits and
+    // calculate levels. Half of unrestricted rolls reserve one of those slots.
+    [HarmonyPatch(typeof(MinionStartingStats), "GenerateStats")]
+    internal static class CrewInterest
+    {
+        // DSS can select a different personality in its own prefix.
+        [HarmonyPriority(Priority.Last)]
+        private static void Prefix(MinionStartingStats __instance, ref string guaranteedAptitudeID,
+            string guaranteedTraitID, bool isDebugMinion)
+        {
+            if (isDebugMinion || guaranteedAptitudeID != null || guaranteedTraitID != null) return;
+            var p = __instance.personality;
+            if (p == null || !Crew.IsMember(p)) return;
+            var interest = Crew.Profiles[p.hair - Crew.First].Interest;
+            if (Db.Get().SkillGroups.TryGet(interest)?.allowAsAptitude == true &&
+                UnityEngine.Random.Range(0, 2) == 0)
+                guaranteedAptitudeID = interest;
         }
     }
 
