@@ -1,39 +1,44 @@
-const { svg, at, hair, crew } = require('./costumes.cjs');
+const { at } = require('./costumes.cjs');
+const { proportions, mouthOrigin } = require('./proportions.cjs');
 const { head, eyes, mouth, glove } = require('./faces.cjs');
 const { outfit } = require('./outfits.cjs');
 const box = (x, y, w, h, part) =>
   '<g transform="translate(' + x + ' ' + y + ') scale(' + w / 100 + ' ' + h / 100 + ')">' + part + '</g>';
+const { hair, locks } = require('./hair.cjs');
 function bust(i) {
   return (
-    at(-3, 48, 1, head(i, 0)) +
-    at(9, 56, 1, eyes(i, 0)) +
-    at(14, 94, 1, mouth([0, 2, 5, 8, 10].includes(i) ? 8 : 22)) +
+    locks(i, 0) +
+    head(i, 0) +
+    at(7.5, proportions(i).eye, 1, eyes(i, 0)) +
+    at(7.4, mouthOrigin, 1, mouth(i, 0)) +
     hair(i, 0)
   );
 }
 function model(i) {
   const sleeve = at(
-    -42,
-    143,
+    -32,
+    132,
     1,
-    box(-23, -6, 46, 78, outfit(i, 'arm_sleeve', 0)) +
-      box(-22, 53, 44, 42, outfit(i, 'cuff', 0)) +
-      at(0, 97, 0.9, glove(15)),
-    22,
+    box(-20, -5, 40, 70, outfit(i, 'arm_sleeve', 0)) +
+      box(-19, 42, 38, 44, outfit(i, 'arm_lower_sleeve', 0)) +
+      box(-22, 52, 44, 42, outfit(i, 'cuff', 0)) +
+      at(0, 88, 0.76, glove(15)),
+    24,
   );
-  const leg = box(-39, 211, 36, 71, outfit(i, 'leg', 0)) + box(-43, 260, 45, 39, outfit(i, 'foot', 0));
+  const leg = box(-39, 210, 36, 68, outfit(i, 'leg', 0)) + box(-43, 253, 45, 39, outfit(i, 'foot', 0));
   return (
+    at(0, 218, 1, outfit(i, 'pelvis', 0)) +
     leg +
     '<g transform="translate(47 0)">' +
     leg +
     '</g>' +
-    sleeve +
     at(0, 218, 1, outfit(i, 'torso', 0) + outfit(i, 'belt', 0)) +
     at(0, 132, 1, outfit(i, 'neck', 0)) +
+    bust(i) +
+    sleeve +
     '<g transform="scale(-1 1)">' +
     sleeve +
-    '</g>' +
-    bust(i)
+    '</g>'
   );
 }
 module.exports = { bust, model };

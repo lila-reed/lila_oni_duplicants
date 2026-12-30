@@ -1,106 +1,293 @@
-const { at, oval, path } = require('./costumes.cjs');
-const ink = '#36233d',
-  blush = '#ff9b9f',
-  skin = '#fff0df';
-const iris = [
-  '#8967d1',
-  '#ed8332',
-  '#1383e5',
-  '#ed3e72',
-  '#6c647d',
-  '#328cf5',
-  '#5285a3',
-  '#7462c8',
-  '#ef4a36',
-  '#6267e9',
-  '#9745f2',
+// All distances are in the local head plane. ONI rotates the eye socket
+// independently of the head. Apply the correction only in the KAnim export.
+const { at, oval, path, star } = require('./costumes.cjs');
+const ink = '#2b1835',
+  skin = '#fff0df',
+  blush = '#ff9b9f';
+const { proportions, eyeOrigin, mouthOrigin } = require('./proportions.cjs');
+const { openEye, brow } = require('./irises.cjs');
+const skinTones = [
+  '#fff1e3', '#ffebdc', '#ffedd6', '#fff0df', '#ffebe0', '#ffe6cf',
+  '#fcebdd', '#fff2e5', '#ffe4d1', '#fff0e1', '#ffeadb',
 ];
-const dot = (x, y, r, color) => oval(x, y, r, r, color, 0);
+const dot = (x, y, r, c) => oval(x, y, r, r, c, 0);
+const line = (d, c, w = 2) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"/>';
+const scale = (x, y, part) => '<g transform="scale(' + x + ' ' + y + ')">' + part + '</g>';
+const eyeTilt = 9.84;
 
+// Face outlines use the hair pin as their origin. A profile has its own
+// cheek and chin, so a sideways lip can sit in front of the visible eye.
 function head(i, f) {
-  const back = f === 1,
-    side = f === 2;
-  const tint = [
-    '#fff1eb',
-    '#ffecda',
-    '#ffecdd',
-    '#fff1e2',
-    '#ffede4',
-    '#ffe9d4',
-    '#fff0df',
-    '#fff1eb',
-    '#ffe6d8',
-    '#ffeddf',
-    '#fff0df',
-  ][i];
-  const ear = path('M-69 15Q-103 -11 -95 20Q-93 35 -68 34Z', tint, 4) + path('M-87 16L-79 24', 'none', 3);
-  let out = ear + (side ? '' : at(158, 0, 1, ear));
-  out += path(
-    'M-86 -8C-87 -75 -40 -81 3 -81C66 -81 91 -54 89 4Q89 47 55 64Q30 77 12 78Q-15 78 -48 63Q-85 48 -86 -8Z',
-    tint,
-    5,
-  );
-  if (!back)
-    out +=
-      oval(-47, 39, 19, 8, '#ff9a995e', 0) +
-      oval(69, 35, 14, 8, '#ff9a995e', 0) +
-      path('M-58 41L-54 36M-50 42L-46 37M65 37L68 33M72 37L75 33', 'none', 2).replace(
-        'stroke-width',
-        'stroke="#ec8e89" stroke-width',
-      );
+  const { radius: r, chin, eye, half, jaw } = proportions(i);
+  const tint = skinTones[i], side = f === 2, upwards = f === 3;
+  const x = side ? 4 : 7, y = upwards ? chin - 3 : chin;
+  const cheekY = eye - (upwards ? 8 : 0);
+  const ear = path('M-3 -8Q-17 -12 -14 2Q-12 14 2 10Z', tint, 2.9) + line('M-10 -2Q-6 -5 -5 4', '#d49189', 2);
+  const left = x - r, right = x + r, bottom = x + (side ? 20 : 0);
+  const chinWidth = r * jaw;
+  let out = at(left + 4, cheekY, .9, ear) +
+    (side ? '' : at(right - 4, cheekY, .9, scale(-1, 1, ear)));
+  // Match the two arcs at the chin. The measured jaw controls the width
+  // at lip level, independently of face height and the eye sockets.
+  const tangent = (y - cheekY) * (i === 2 || i === 10 ? .045 : .068);
+  const front =
+    `M${left} 54C${left} -12 ${right} -12 ${right} 54` +
+    `C${right} ${cheekY + 6} ${x + chinWidth} ${y - tangent} ${bottom} ${y}` +
+    `C${x - chinWidth} ${y - tangent} ${left} ${cheekY + 6} ${left} 54Z`;
+  const profile =
+    `M${left} 53C${left} -4 56 -9 56 57` +
+    `Q56 69 61 79Q65 86 57 94Q47 ${y} ${bottom+4} ${y}` +
+    `C-14 ${y+1} ${left} ${y-18} ${left} 53Z`;
+  const shade =
+    '<defs><radialGradient id="complexion" cx=".5" cy=".8" r=".66">' +
+    '<stop offset=".27" stop-color="' + tint + '"/>' +
+    '<stop offset=".66" stop-color="#ffe4d6"/>' +
+    '<stop offset="1" stop-color="#d7a6ac"/></radialGradient></defs>';
+  out += shade + path(side ? profile : front, 'url(#complexion)', 1.7)
+    .replace('stroke-width=', 'stroke="#5c3640" stroke-width=');
+  if (f === 1) return out;
+  const flush = '<defs><radialGradient id="flush"><stop stop-color="#ff8491" stop-opacity=".42"/><stop offset="1" stop-color="#ff9694" stop-opacity="0"/></radialGradient></defs>';
+  const cheek = oval(0, 0, 18, 11, 'url(#flush)', 0) + dot(-3, 1, .72, '#fffc');
+  out += flush;
+  if (upwards) {
+    // These frames carry neither a separate eye nor a blink symbol.
+    const lid = scale(0.61, 0.59, eyelid(i, false));
+    const level = eye - 15, gap = half * 0.94;
+    out += at(7 - gap, level, 1, lid) + at(7 + gap, level, 1, scale(-1, 1, lid));
+    out += at(0 - gap, level + 11, 0.9, cheek) + at(14 + gap, level + 11, 0.9, cheek);
+    return out;
+  }
+  const lip = eye + 11.8;
+  out += side ? at(21, lip, .86, cheek) : at(1 - half, lip, .85, cheek) + at(13 + half, lip, .85, cheek);
+  if (!side) out += dot(7, eye + 8, 1, '#fff') + dot(7, eye + 9, .7, '#c59689');
+  if (i === 2 && !side) out += dot(2 - half, lip, .94, '#fff7eb') + dot(12 + half, lip, .94, '#fff7eb');
   return out;
 }
 
-function eye(color, frame) {
-  if ([7, 9, 12, 13, 24, 25, 26, 28, 38, 42].includes(frame)) {
-    const happy = [7, 12, 25].includes(frame);
-    return (
-      path(happy ? 'M-21 6Q-5 -17 17 5Q-3 -6 -21 6Z' : 'M-21 -3Q-6 11 17 1Q-3 17 -21 -3Z', ink, 3) +
-      path('M-16 1L-24 -2', 'none', 3)
+// Side indices in head_master_swap are not a simple offset after frame 35.
+const sideExpression = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 18, 13, 14, 21, 27, 22, 0, 1];
+
+// The same eyelid is visible for most of a meal and during sleep. Give it
+// its own curve, lash fan and taper, independent of the open iris.
+const lids = [
+  // outer corner, arc depth, inner corner, thickness, fan length
+  [-5, 9, -2, 3.1, 8],
+  [-6, 11, 0, 3.0, 6],
+  [-2, 14, -3, 3.4, 3],
+  [-8, 11, 0, 3.7, 9],
+  [-2, 7, -3, 3.9, 8],
+  [-9, 9, 1, 3.5, 7],
+  [-4, 8, -1, 2.9, 5],
+  [-5, 11, -1, 3.0, 7],
+  [-2, 15, -4, 3.7, 4],
+  [0, 8, -4, 3.2, 6],
+  [-6, 15, -1, 3.6, 5],
+];
+// A smile changes the silhouette as well as the direction of the eyelid.
+// Keep the upper lashes readable even when there is no iris underneath.
+const smiles = [
+  [3, -12, 1, 3.2, 7],
+  [7, -20, 2, 3.3, 8],
+  [9, -26, 8, 3.6, 4],
+  [0, -24, 6, 3.9, 9],
+  [-2, -6, 1, 4.2, 9],
+  [-1, -18, 8, 4.3, 7],
+  [4, -11, 0, 3.0, 4],
+  [2, -17, 5, 3.2, 9],
+  [6, -21, 5, 3.5, 3],
+  [7, -13, 1, 3.1, 8],
+  [8, -23, 6, 3.8, 6],
+];
+function eyelid(i, happy) {
+  const [a, b, c, weight, fan] = (happy ? smiles : lids)[i];
+  if (happy && i === 8)
+    return line('M-17 -12L15 2L-16 11M-21 -3L-9 -2', ink, 4.6);
+  const ridge = 'M-21 ' + a + 'Q-4 ' + b + ' 18 ' + c;
+  let out = path(ridge + 'Q-4 ' + (b + weight + 2) + ' -21 ' + a + 'Z', ink, weight);
+  out += line(
+    'M-16 ' + (a + 1) + 'L' + (-20 - fan) + ' ' + (a - 2) + 'M-14 ' + (a + 3) + 'l-' + fan + ' 3',
+    ink,
+    2.35,
+  );
+  if ([0, 3, 4, 5, 7].includes(i)) out += line('M-10 ' + (a + 4) + 'l-3 5', ink, 2);
+  if ([2, 8, 10].includes(i) && !happy) out += line('M-6 11Q0 14 5 11', '#e59994', 1.7);
+  if (i === 4 || i === 9) out += line('M-15 -7Q-6 -4 4 -5', '#cc9295', 1.6);
+  if (happy && (i === 2 || i === 10)) out += line('M-13 15L-11 11M-7 16L-5 12', '#e47e82', 2.5);
+  return out;
+}
+function tears(i) {
+  const drops = [6, 4, 9, 3, 0, 0, 3, 5, 7, 4, 8];
+  const h = drops[i];
+  const pool = [0, 2, 7, 8, 10].includes(i);
+  let out = pool
+    ? oval(-2, 17, 18, 4, '#abe3ff', 1.2) + line('M-11 16L-4 16', '#fff', 1.8)
+    : line('M-18 15Q-13 19 -3 19', '#93d6fc', 3.2);
+  if (h) out += oval(-15, 19 + h, 2 + h * 0.35, h, '#bcebff', 1.3) + dot(-16, 18 + h, 1.6, '#fff');
+  else out += dot(-18, 16, 3.4, '#cff3ff');
+  return out;
+}
+function eye(i, expr, right) {
+  const angry = [6, 10, 18, 23].includes(expr);
+  const sad = [1, 3, 5, 19, 20, 22].includes(expr);
+  const closed = [7, 8, 9, 12, 13, 24, 25, 26, 28].includes(expr);
+  const happy = [7, 12, 25].includes(expr);
+  const tired = [4, 14, 17, 20].includes(expr);
+  const slope = angry ? 16 : sad ? -14 : 0;
+  const arch = expr === 8 ? '' : brow(i, slope);
+  if (closed) return scale(.6, .61, eyelid(i, happy)) + arch;
+  if (expr === 16) return line('M-8 -7L8 7M-8 7L8 -7', ink, 3);
+  const droop = [0.58, 0.63, 0.65, 0.55, 0.38, 0.51, 0.62, 0.59, 0.67, 0.45, 0.64][i];
+  const aperture = tired ? droop : angry ? .78 : 1;
+  const iris = openEye(i, right, expr, angry ? 13 : sad ? -9 : 0);
+  return scale(1, aperture, iris) + arch + (expr === 22 ? scale(.62, .61, tears(i)) : '');
+}
+function eyes(i, frame) {
+  const { half } = proportions(i);
+  const side = frame >= 29;
+  const expr = side ? sideExpression[frame - 29] : frame;
+  if (side) return at(-20, -1, 1, eye(i, expr, false));
+  return at(-half, 0, 1, eye(i, expr, false)) + at(half, 0, 1, scale(-1, 1, eye(i, expr, true)));
+}
+function sockets(i, frame, angle = eyeTilt) {
+  return at(0, 0, 1, at(0, proportions(i).eye - eyeOrigin, 1, eyes(i, frame)), angle);
+}
+function laugh(w, h, fang = false) {
+  return scale(
+    w,
+    h,
+    path('M-16 -7Q-3 -4 16 -8Q15 12 0 12Q-13 12 -16 -7Z', '#962f4e', 2.9) +
+      path('M-11 4Q-1 -3 11 4Q1 18 -11 4Z', '#ff8984', 0) +
+      (fang ? path('M-13 -6L-8 0L-5 -6Z', '#fff', 0) : ''),
+  );
+}
+function cheer(i) {
+  const grin = path('M-15 -5Q0 0 16 -7Q8 11 -6 7Z', '#fff', 3);
+  const cat = line('M-12 -3Q-11 6 0 0Q9 6 12 -3', ink, 3);
+  return [
+    laugh(0.76, 0.69),
+    line('M-13 -3Q-4 9 12 -4', ink, 3.5) + dot(12, -4, 1.5, ink),
+    laugh(1.02, 1.14, true),
+    path('M-9 0Q0 21 9 0Z', '#ff7f8b', 2.5) + cat,
+    line('M-10 0Q0 5 10 -3', ink, 3.1),
+    grin + path('M-12 -4L-6 5L-5 -2', '#fff', 1.6),
+    line('M-12 -3Q-5 5 5 2L11 -2', ink, 3.4),
+    laugh(0.66, 0.58),
+    laugh(1.13, 1.04) + path('M-12 -6Q0 -3 11 -6L8 -2H-9Z', '#fff', 0),
+    line('M-11 -1Q-5 7 10 -2', ink, 2.9) + line('M-3 6H2', '#e18690'),
+    laugh(1, 0.95) + path('M-15 -7L-10 -1L-7 -6', '#fff', 0),
+  ][i];
+}
+function frown(i) {
+  const shapes = [
+    'M-9 2Q-1 -5 8 2',
+    'M-11 0Q-6 -6 0 -3L10 1',
+    'M-12 3L-7 -2L0 1L6 -2L12 3',
+    'M-11 2Q-9 -5 0 0Q8 -5 11 2',
+    'M-8 0L8 -1',
+    'M-13 4Q-1 -5 9 0L13 -3',
+    'M-12 2Q-6 -3 10 1',
+    'M-6 1Q0 -5 6 1',
+    'M-11 3Q0 -8 11 3',
+    'M-10 2Q-2 -3 7 -1',
+    'M-11 4Q-7 -4 0 -1Q7 -4 11 4',
+  ];
+  return line(shapes[i], ink, 3.3);
+}
+function mouth(i, frame) {
+  const dy = (proportions(i).lip - mouthOrigin) * (frame === 17 ? 0.5 : 1);
+  const size = [0.62, 0.67, 0.72, 0.63, 0.62, 0.68, 0.62, 0.64, 0.72, 0.68, 0.77][i];
+  return at(0, dy, size, lips(i, frame));
+}
+
+function lips(i, frame) {
+  if (frame === 17) {
+    const width = [14, 15, 17, 15, 14, 17, 15, 14, 16, 15, 17][i];
+    return scale(
+      width / 16,
+      1,
+      path('M-16 1Q-15 -13 1 -12Q17 -12 16 0Q15 13 0 13Q-15 13 -16 1Z', '#772648', 2.8) +
+        path('M-12 5Q-3 -2 12 4Q8 12 0 11Q-8 11 -12 5Z', blush, 0) +
+        ([2, 3, 5].includes(i) ? path('M-12 -7L-7 -2L-5 -10Z', '#fff', 0) : ''),
     );
   }
-  const tired = [4, 8, 14, 33, 37].includes(frame);
-  const crying = frame === 22 || frame === 43;
-  let out = path('M-20 2Q-21 -23 -3 -24Q18 -26 19 -3Q21 23 1 24Q-17 25 -20 2Z', '#fffdfa', 2.2);
-  out +=
-    oval(0, 0, 16.5, 22, ink, 0) +
-    oval(0, 5, 14, 16, color, 0) +
-    oval(0, -4, 9, 15, '#251c40', 0) +
-    path('M-11 12Q0 21 11 11Q4 25 -11 12Z', '#fff8c599', 0) +
-    dot(-7, -9, 6.5, '#ffffff') +
-    dot(8, 6, 3.5, '#ffffff') +
-    dot(2, -15, 2.4, '#ffffff');
-  out += path('M-27 -17L-20 -15L-23 -24L-14 -20Q2 -33 16 -18L21 -7Q4 -32 -18 -8L-21 -2Z', ink, 1.6);
-  if (crying) out += oval(0, 21, 17, 5, '#abedff', 1) + oval(-13, 29, 4, 8, '#b6eaff', 1);
-  if (tired) out = '<g transform="scale(1 .56)">' + out + '</g>';
-  return out;
+  if (frame === 14) {
+    // ONI compresses and turns this mouth while a dupe is chewing.
+    const [w, h] = [
+      [6, 5],
+      [7, 4],
+      [9, 8],
+      [8, 4],
+      [5, 4],
+      [10, 6],
+      [6, 4],
+      [6, 6],
+      [9, 7],
+      [7, 5],
+      [8, 7],
+    ][i];
+    if (i === 3 || i === 4) return line(i === 3 ? 'M-9 -2Q-6 4 0 0Q5 5 9 -2' : 'M-7 0Q-1 3 7 -1', ink, 3.1);
+    if (i === 5) return laugh(0.63, 0.53, true);
+    return oval(0, 0, w, h, '#9d3d54', 2.6) + oval(0, h * 0.39, w * 0.6, h * 0.4, '#ff9396', 0);
+  }
+  if (frame === 9) {
+    if ([1, 4, 6].includes(i)) return line('M-6 0Q-1 3 6 -1', ink, 2.8);
+    if ([3, 5].includes(i)) return line('M-9 -1Q-4 4 0 0Q4 5 9 -1', ink, 2.8);
+    return oval(0, 0, i === 7 ? 3.3 : 5, i === 2 ? 6 : 4, '#dc7583', 2.4);
+  }
+  if (frame === 0 || frame === 22 || frame === 31) {
+    const smile = (d) => line(d, '#874643', 1.58);
+    const teeth = {
+      twins: 'M-10 -6L-8 -3L-6 -6ZM6 -6L8 -3L10 -6Z',
+      fang: 'M-14 -5L-12 -2L-10 -6Z',
+      edge: 'M-10 -6Q0 -7 10 -6L8 -4.4H-8Z',
+    };
+    const parted = (w, h, tooth) => scale(w, h,
+      path('M-15 -5Q-14 -9 12 -6C17 -4 12 10 1 11Q-14 10 -15 -5Z', '#ff9c8a', 1.32)
+        .replace('stroke-width=', 'stroke="#a45152" stroke-width=') +
+      path('M-15 -5Q-8 -8 13 -6L13 0Q10 -6 -6 -5Q-12 -5 -14 0Z', '#942530', 0) +
+      path('M-10 5Q-1 0 10 5Q0 15 -10 5Z', '#ffb3a2', 0) +
+      (tooth ? path(teeth[tooth], '#fff9e5', .52).replace('stroke-width=', 'stroke="#a95757" stroke-width=') : ''));
+    const calm = [
+      parted(.56, .5),
+      smile('M-7 -1Q-2 3 7 -1'),
+      parted(1.01, 1.04, 'twins'),
+      smile('M-11 -1Q-7 4 0 0Q6 4 11 -2'),
+      smile('M-7 0Q0 3 8 -2'),
+      parted(.96, 1, 'fang'),
+      smile('M-9 -1Q-3 4 8 -2') + dot(8, -2, .78, '#a7745e'),
+      smile('M-6 -1Q0 3 6 -1'),
+      parted(1, 1.12, 'edge'),
+      parted(.56, .52),
+      parted(.85, 1, 'edge'),
+    ];
+    return frame === 22 && [1, 4, 6, 7].includes(i) ? line('M-12 -2Q-1 9 12 -2', ink, 3.1) : calm[i];
+  }
+  if ([1, 10, 18, 26, 30, 37].includes(frame)) return frown(i);
+  if (frame === 8 || frame === 29) return cheer(i);
+  if ([4, 5, 13, 35, 40, 44, 45, 46, 47, 48, 50].includes(frame)) return oval(0, 0, 5.6, 7, '#b55461', 2.6);
+  if ([2, 24, 25].includes(frame))
+    return path('M-15 -4Q-2 -8 15 -3L15 4Q4 1 -14 5Z', '#fff', 3) + line('M-12 0L12 0', '#8e606d', 1.6);
+  if ([7, 11, 12, 21, 27, 28, 41, 53].includes(frame))
+    return laugh([0, 4, 6, 7].includes(i) ? 0.82 : 1.14, 1, [2, 3, 5].includes(i));
+  return path('M-12 0Q0 -12 12 0Q11 10 0 10Q-9 10 -12 0Z', '#b35361', 3) + oval(0, 5, 6, 3, blush, 0);
 }
 
-function eyes(i, frame) {
-  const side = frame >= 29 && frame !== 40;
-  const expr = side ? frame - 29 : frame;
-  const left = eye(iris[i], expr),
-    right = eye(i === 3 ? '#ffa10e' : iris[i], expr);
-  if (side) return at(-35, 0, 0.94, left);
-  const brow = path([1, 6, 18, 23].includes(expr) ? 'M-19 -33L12 -26' : 'M-16 -29Q-6 -36 9 -30', 'none', 3);
-  return (
-    at(-40, 1, 1, left + brow) + '<g transform="translate(40 -1) scale(-.94 .98)">' + right + brow + '</g>'
+// The two native eating poses are separately anchored on either side of
+// the mouth. Keep the top edge open to blend into each character's skin.
+function cheek(i, f) {
+  const face = skinTones[i];
+  const fullness = [0.91, 0.94, 1.04, 0.96, 0.88, 1, 0.9, 0.92, 1.03, 0.95, 1.05][i];
+  return at(
+    0,
+    0,
+    fullness * 0.64,
+    oval(0, 0, 21, 16, face, 0) +
+      oval(0, 1, 15, 9, '#ff8d9566', 0) +
+      line('M-8 2L-5 -3M-2 2L1 -3M5 2L8 -3', '#df7882', 1.8) +
+      line('M-18 8Q-9 19 7 15', '#daa09a', 2),
+    f === 0 ? 12 : -10,
   );
 }
-function mouth(frame) {
-  if ([0, 19, 22, 31, 36].includes(frame)) return path('M-14 -3Q-2 9 13 -3', 'none', 4);
-  if ([1, 10, 18, 26, 30, 37].includes(frame)) return path('M-12 4Q-1 -5 12 3', 'none', 4);
-  if ([4, 5, 9, 13, 14, 35, 40, 44, 45, 46, 47, 48, 50].includes(frame))
-    return oval(0, 1, 6, 8, '#bd5964', 3);
-  if ([8, 7, 11, 12, 21, 24, 25, 27, 28, 29, 41, 53].includes(frame))
-    return (
-      path('M-19 -8Q-3 -5 19 -9Q14 13 0 14Q-15 13 -19 -8Z', '#b33e58', 3) +
-      path('M-11 5Q0 -3 11 5Q1 18 -11 5Z', blush, 0) +
-      path('M-15 -6L-10 0L-7 -6Z', '#fff', 0)
-    );
-  return path('M-14 0Q0 -12 14 0Q11 12 0 12Q-10 12 -14 0Z', '#b35361', 3) + oval(0, 6, 7, 3, blush, 0);
-}
-
 function glove(f) {
   if ([0, 20, 21, 24, 45, 48, 53, 55, 62].includes(f))
     return path(
@@ -119,4 +306,4 @@ function glove(f) {
     4,
   );
 }
-module.exports = { head, eyes, mouth, glove, skin };
+module.exports = { head, eyes, sockets, eyeTilt, mouth, cheek, glove, skin };

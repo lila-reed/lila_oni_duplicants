@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
@@ -13,17 +14,30 @@ namespace Lila.OniDuplicants
             new ConditionalWeakTable<KBatchedAnimController, Chibi>();
         private static readonly string[] Limbs =
             { "leg", "foot", "leg_skin", "arm_upper", "arm_lower", "hand_paint" };
+        // MinionIdentity.OnSpawn binds the vanilla chewing cheeks at priority 1.
+        private const int CheekLayer = 2;
         private readonly KAnim.Build atlas;
         private readonly int code;
-        internal readonly KAnim.Build.Symbol Eyes, Mouth, Blink;
+        private readonly KBatchedAnimController controller;
+        private readonly SymbolOverrideController swaps;
+        private bool awaitingFirstFrame = true;
+        private bool resting;
+        private bool checkRaisedHead;
+        private enum EyePose { Normal, Chew, Rest, Interrupted, Stir }
+        private EyePose eyePose;
+        internal readonly KAnim.Build.Symbol Eyes, Mouth, ProfileMouth, Cheek, Blink;
 
-        private Chibi(int code)
+        private Chibi(int code, KBatchedAnimController controller)
         {
             this.code = code;
+            this.controller = controller;
+            swaps = controller.GetComponent<SymbolOverrideController>();
             atlas = Assets.GetAnim("lila_crew_kanim").GetData().build;
             Eyes = Part("eyes");
-            Mouth = Part("mouth", true);
-            Blink = Part("blink", true);
+            Mouth = Part("mouth");
+            ProfileMouth = Part("profile_mouth");
+            Cheek = Part("cheek");
+            Blink = Part("blink");
         }
 
         private KAnim.Build.Symbol Part(string name, bool shared = false)
@@ -37,27 +51,226 @@ namespace Lila.OniDuplicants
             if (accessories == null) return;
             var controller = accessories.GetComponent<KBatchedAnimController>();
             if (controller == null) return;
-            Active.Remove(controller);
+            if (Active.TryGetValue(controller, out var previous))
+            {
+                controller.onAnimEnter -= previous.UpdatePose;
+                previous.swaps.RemoveSymbolOverride("snapto_cheek", CheekLayer);
+                Active.Remove(controller);
+            }
             var hair = accessories.GetAccessory(Db.Get().AccessorySlots.Hair);
             if (hair == null || hair.animFile == null || hair.animFile.name != "lila_crew_kanim") return;
             if (!int.TryParse(hair.Id.Substring("hair_".Length), out int code) ||
                 code < Crew.First || code >= Crew.First + Crew.Ids.Length) return;
 
-            var look = new Chibi(code);
+            var look = new Chibi(code, controller);
             Active.Add(controller, look);
-            var swaps = accessories.GetComponent<SymbolOverrideController>();
+            var swaps = look.swaps;
             // Priority 0 is the same layer as Accessorizer. Outfits, suits and
             // speech still take precedence. Swapping to a vanilla dupe replaces it.
             swaps.AddSymbolOverride("snapto_headshape", look.Part("headshape"));
+            swaps.AddSymbolOverride("snapto_cheek", look.Cheek, CheekLayer);
             swaps.AddSymbolOverride("snapto_eyes", look.Eyes);
             swaps.AddSymbolOverride("snapto_mouth", look.Mouth);
             foreach (string target in Limbs)
                 swaps.AddSymbolOverride(target, look.Part(target,
                     target == "hand_paint" || target == "arm_upper" || target == "arm_lower"));
+            controller.onAnimEnter += look.UpdatePose;
+            look.UpdatePose(HashedString.Invalid);
+        }
+
+        private void UpdatePose(HashedString _)
+        {
+            var anim = controller.CurrentAnim;
+            // A paused colony can submit frame -1 before a dupe's first idle
+            // is assigned. That assignment can take several render frames.
+            // Redraw once on the first valid pose, without advancing the clock.
+            if (awaitingFirstFrame && anim != null && controller.GetCurrentFrameIndex() >= 0)
+            {
+                awaitingFirstFrame = false;
+                controller.SetDirty();
+            }
+
+            // Tuck long hair against the mattress without moving the face or hands.
+            string file = anim?.animFile?.name;
+            checkRaisedHead = file != null &&
+                (file.StartsWith("anim_react_morning_stretch", StringComparison.Ordinal) ||
+                 file.StartsWith("anim_eat_floor", StringComparison.Ordinal));
+            bool next = file != null && (file.StartsWith("anim_sleep_bed", StringComparison.Ordinal) ||
+                                         file.StartsWith("anim_sleep_floor", StringComparison.Ordinal));
+            if (next != resting)
+            {
+                resting = next;
+                swaps.AddSymbolOverride("snapto_headshape", Part(resting ? "resting" : "headshape"));
+            }
+            var pose = GetEyePose(anim);
+            if (pose == eyePose) return;
+            eyePose = pose;
+            swaps.MarkDirty();
+            if (pose == EyePose.Interrupted && controller.isActiveAndEnabled)
+                controller.StartCoroutine(EndStartle(anim));
+        }
+
+        // U60 squashes the eye socket independently in these clips. A fixed
+        // counter-rotation is sufficient for walking, digging and most poses.
+        private static EyePose GetEyePose(KAnim.Anim anim)
+        {
+            var file = anim?.animFile?.name;
+            if (file == null) return EyePose.Normal;
+            if (file.StartsWith("anim_eat_floor", StringComparison.Ordinal) &&
+                (anim.name == "working_pre" || anim.name == "working_loop" || anim.name == "working_pst"))
+                return EyePose.Chew;
+            if (!file.StartsWith("anim_sleep_bed", StringComparison.Ordinal)) return EyePose.Normal;
+            if (anim.name == "working_loop") return EyePose.Rest;
+            if (anim.name == "interrupt_light") return EyePose.Stir;
+            return anim.name == "interrupt" && anim.numFrames == 197 ? EyePose.Interrupted : EyePose.Normal;
+        }
+
+        // Eye 2 is reused near the end of the clip without the initial squash.
+        // Request one refresh after the first 16 frames, even when paused or
+        // playing at a different speed. Never change the simulation clock.
+        private IEnumerator EndStartle(KAnim.Anim anim)
+        {
+            while (controller != null && controller.CurrentAnim == anim && eyePose == EyePose.Interrupted)
+            {
+                if (controller.GetCurrentFrameIndex() - anim.firstFrameIdx >= 17)
+                {
+                    if (Active.TryGetValue(controller, out var look) && look == this) swaps.MarkDirty();
+                    yield break;
+                }
+                yield return null;
+            }
+        }
+
+        private static readonly KAnimHashedString EyeSlot = "snapto_eyes";
+        private static readonly KAnimHashedString HeadSlot = "snapto_headshape";
+
+        // The extra frames follow the native 46 slots (see scripts/poses.cjs).
+        // Only replace secondary slots. FaceGraph still owns slot 0 and the
+        // blink monitor keeps its higher priority while the eyes are closed.
+        private static void FitEyes(KBatchedAnimController controller, SymbolOverrideController swaps,
+            KAnim.Build.Symbol eyes, KAnim.Anim anim, int frame)
+        {
+            var pose = GetEyePose(anim);
+            if (pose == EyePose.Normal || eyes.numFrames < 53) return;
+            var manager = KAnimBatchManager.Instance();
+            var group = manager.GetBatchGroupData(controller.batchGroupID);
+            var target = group.GetSymbol(EyeSlot);
+            int atlas = swaps.GetAtlasIdx(eyes.build.GetTexture(0));
+            if (target == null || target.numFrames <= 22 || atlas < 0) return;
+            var data = manager.GetBatchGroupData(eyes.build.batchTag);
+            void Set(int slot, int source) =>
+                controller.SetSymbolOverrides(target.firstFrameIdx + slot, 1, atlas, data,
+                    eyes.firstFrameIdx + source, 1);
+            if (pose == EyePose.Chew) Set(8, 46);
+            else if (pose == EyePose.Interrupted)
+            {
+                if (frame < 17) Set(2, 48);
+                Set(22, 49);
+            }
+            else
+            {
+                int slot = pose == EyePose.Rest ? 8 : 4;
+                if (!LidSlope(group, anim.firstFrameIdx + frame, slot, out float slope)) return;
+                // Use the nearest drawn angle so that a squint stays a squint.
+                // The remaining vertical adjustment is local to this dupe.
+                int source;
+                float angle;
+                if (slot == 8) { source = 47; angle = 8.88f; }
+                else if (slope > .38f) { source = 52; angle = 27.97f; }
+                else if (slope > .244f) { source = 51; angle = 16.5f; }
+                else if (slope > .192f) { source = 50; angle = 12f; }
+                else { source = 4; angle = 9.84f; }
+                float scale = slope / Mathf.Tan(angle * Mathf.Deg2Rad);
+                if (scale < .8f || scale > 1.2f) return;
+                SetScaledEye(controller, target.firstFrameIdx + slot, data, eyes.firstFrameIdx + source, atlas, scale);
+            }
+        }
+
+        private static void SetScaledEye(KBatchedAnimController controller, int slot, KBatchGroupData data,
+            int source, int atlas, float scale)
+        {
+            var image = data.symbolFrameInstances[source];
+            image.buildImageIdx = atlas;
+            const float centre = 36f; // Eye pivot in scripts/make_art.cjs
+            image.bboxMin.y = centre + (image.bboxMin.y - centre) * scale;
+            image.bboxMax.y = centre + (image.bboxMax.y - centre) * scale;
+            controller.SetSymbolOverride(slot, ref image);
+        }
+
+        // Just before a bite, U60 compresses the open eyes on two frames.
+        // Slot 0 holds the live expression, including a possible blink. Keep
+        // its illustration and correct the local height on the submitted copy.
+        private static void FitBite(KBatchedAnimController controller, SymbolOverrideController swaps,
+            KAnim.Build.Symbol eyes, KAnim.Build.Symbol blink, KAnim.Anim anim, FaceGraph graph,
+            System.Collections.Generic.IList<SymbolOverrideController.SymbolEntry> layers)
+        {
+            if (anim.name != "working_pre") return;
+            int frame = controller.GetCurrentFrameIndex();
+            var manager = KAnimBatchManager.Instance();
+            var group = manager.GetBatchGroupData(controller.batchGroupID);
+            if (!LidSlope(group, frame, 0, out float slope)) return;
+            float scale = slope / Mathf.Tan(9.84f * Mathf.Deg2Rad);
+            if (scale < 1.01f || scale > 1.15f) return;
+            var target = group.GetSymbol(EyeSlot);
+            if (target == null) return;
+            for (int i = layers.Count - 1; i >= 0; i--)
+            {
+                var layer = layers[i];
+                if ((KAnimHashedString)layer.targetSymbol != EyeSlot) continue;
+                var source = layer.sourceSymbol;
+                if (source != eyes && source != blink) return;
+                int index = source == blink || graph == null ? 0 : FrontExpression(graph);
+                if (index < 0 || index >= source.numFrames) return;
+                int atlas = swaps.GetAtlasIdx(source.build.GetTexture(0));
+                if (atlas < 0) return;
+                SetScaledEye(controller, target.firstFrameIdx, manager.GetBatchGroupData(source.build.batchTag),
+                    source.firstFrameIdx + index, atlas, scale);
+                return;
+            }
+        }
+
+        // FaceGraph's first eye element is the front view. Leave its original
+        // selection untouched if a different head master supplies no match.
+        private static int FrontExpression(FaceGraph graph)
+        {
+            HashedString expression = graph.currentExpression?.face.hash ?? new HashedString("neutral");
+            var shapes = Assets.GetAnim("head_master_swap_kanim")?.GetData();
+            if (shapes == null) return -1;
+            var data = KAnimBatchManager.Instance().GetBatchGroupData(shapes.animBatchTag);
+            for (int i = 0; i < shapes.animCount; i++)
+            {
+                var pose = shapes.GetAnim(i);
+                if (pose.hash != expression || !pose.TryGetFrame(shapes.build.batchTag, 0, out var first)) continue;
+                for (int n = 0; n < first.numElements; n++)
+                {
+                    var element = data.GetFrameElement(first.firstElementIdx + n);
+                    if (element.symbol == EyeSlot) return element.frame;
+                }
+            }
+            return -1;
+        }
+
+        // U60 varies the eye height independently of the head during breathing
+        // and brief sleep interruptions. Solve for the local line (1, slope)
+        // which the eye transform maps parallel to the head's horizontal axis.
+        private static bool LidSlope(KBatchGroupData group, int frame, int slot, out float slope)
+        {
+            slope = 0;
+            if (!group.TryGetFrame(frame, out var pose)) return false;
+            Matrix2x3 eye = default, head = default;
+            for (int i = 0; i < pose.numElements; i++)
+            {
+                var item = group.GetFrameElement(pose.firstElementIdx + i);
+                if (item.symbol == EyeSlot && item.frame == slot) eye = item.transform;
+                else if (item.symbol == HeadSlot) head = item.transform;
+            }
+            float y = head.m00 * eye.m11 - head.m10 * eye.m01;
+            if (Math.Abs(y) < .0001f) return false;
+            slope = (head.m10 * eye.m00 - head.m00 * eye.m10) / y;
+            return slope > 0f && slope < 1f;
         }
 
         [HarmonyPatch(typeof(Accessorizer), nameof(Accessorizer.ApplyMinionPersonality))]
-
         internal static class Appearance
         {
             // Harmony must run after the vanilla slots have been populated.
@@ -70,20 +283,77 @@ namespace Lila.OniDuplicants
             private static void Postfix(Accessorizer __instance) => Apply(__instance);
         }
 
+        // Only these two clips have the hair pin tilted behind the raised
+        // head. Wait for the accessory and outfit controllers to finish first.
+        [HarmonyPatch(typeof(SymbolOverrideController), nameof(SymbolOverrideController.ApplyOverrides))]
+        internal static class RaisedHead
+        {
+            private static void Postfix(SymbolOverrideController __instance, KBatchedAnimController ___animController,
+                System.Collections.Generic.List<SymbolOverrideController.SymbolEntry> ___symbolOverrides, FaceGraph ___faceGraph)
+            {
+                if (!__instance.applySymbolOverridesEveryFrame || ___animController == null ||
+                    !Active.TryGetValue(___animController, out var look) || !look.checkRaisedHead) return;
+                FacePlacement.FitCrown(___animController, __instance, look.atlas, ___symbolOverrides);
+                if (look.eyePose == EyePose.Chew && ___animController.CurrentAnim != null)
+                    FitBite(___animController, __instance, look.Eyes, look.Blink, ___animController.CurrentAnim,
+                        ___faceGraph, ___symbolOverrides);
+            }
+        }
+
         // FaceGraph writes the current expression directly after symbol overrides.
         // Keep its expression/side-view selection, changing only the source art.
         [HarmonyPatch(typeof(FaceGraph), "ApplyShape", new Type[] {typeof(KAnim.Build.Symbol),
             typeof(KBatchedAnimController), typeof(KAnimFile), typeof(KAnimHashedString), typeof(bool)})]
         internal static class Expression
         {
-            private static readonly KAnimHashedString EyeSlot = "snapto_eyes";
-            private static readonly KAnimHashedString MouthSlot = "snapto_mouth";
             private static void Prefix(ref KAnim.Build.Symbol variation_symbol,
-                KBatchedAnimController controller, KAnimHashedString symbol_name_in_shape_file)
+                KBatchedAnimController controller, KAnimHashedString symbol_name_in_shape_file,
+                bool should_use_sideways_symbol)
             {
                 if (!Active.TryGetValue(controller, out var look)) return;
-                if (symbol_name_in_shape_file == EyeSlot) variation_symbol = look.Eyes;
-                else if (symbol_name_in_shape_file == MouthSlot) variation_symbol = look.Mouth;
+                if (symbol_name_in_shape_file == EyeSlot)
+                {
+                    variation_symbol = look.Eyes;
+                    var anim = controller.CurrentAnim;
+                    if (look.eyePose != EyePose.Normal && anim != null)
+                        FitEyes(controller, look.swaps, look.Eyes, anim,
+                            controller.GetCurrentFrameIndex() - anim.firstFrameIdx);
+                }
+                else if (symbol_name_in_shape_file == FacePlacement.MouthSlot)
+                {
+                    variation_symbol = should_use_sideways_symbol ? look.ProfileMouth : look.Mouth;
+                    if (look.eyePose == EyePose.Chew)
+                        FacePlacement.FitMeal(controller, look.swaps, look.Mouth, look.Cheek,
+                            controller.GetCurrentFrameIndex());
+                }
+            }
+        }
+
+        // Keep the speech state machine and its timing, but do not let its
+        // wide vanilla mouth replace the small mouth on these eleven faces.
+        [HarmonyPatch(typeof(SpeechMonitor.Instance), nameof(SpeechMonitor.Instance.DrawMouth))]
+        internal static class Talking
+        {
+            private static readonly int[] Shapes = { 22, 9, 8, 14, 0, 24, 11, 9, 22 };
+            private static bool Prefix(SpeechMonitor.Instance __instance)
+            {
+                var controller = __instance.AnimController;
+                if (!Active.TryGetValue(controller, out var look)) return true;
+                var speech = __instance.mouth;
+                if (speech == null || speech.currentFrame < 0) return false;
+                var manager = KAnimBatchManager.Instance();
+                var group = manager.GetBatchGroupData(controller.batchGroupID);
+                var target = group.GetSymbol(FacePlacement.MouthSlot);
+                var source = FacePlacement.InProfile(group, controller.GetCurrentFrameIndex())
+                    ? look.ProfileMouth : look.Mouth;
+                int atlas = look.swaps.GetAtlasIdx(source.build.GetTexture(0));
+                if (target == null || atlas < 0) return true;
+                int idx = Shapes[speech.currentFrame % Shapes.Length];
+                var frame = manager.GetBatchGroupData(source.build.batchTag)
+                    .symbolFrameInstances[source.firstFrameIdx + idx];
+                frame.buildImageIdx = atlas;
+                controller.SetSymbolOverride(target.firstFrameIdx, ref frame);
+                return false;
             }
         }
 

@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "art": "node scripts/make_art.cjs",
+    "check:motion": "node scripts/check_motion.cjs",
     "test": "node --test scripts/art.test.cjs"
   },
   "devDependencies": { "sharp": "0.35.6" }
