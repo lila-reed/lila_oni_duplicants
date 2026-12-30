@@ -253,6 +253,43 @@ function locks(i, pose = 0) {
   return defs(i, true) + at(3, y, 1, out);
 }
 
+// Qwen's plait gathers behind the ear opposite the beret. The clasp is
+// worn on the front of her dress. Keep it out of the rear and ladder poses.
+function qwenBraid() {
+  const ribbon = at(32, 139, .45, bow('#49559d') + at(0, 0, 1.03, qwenBadge), -7);
+  return path(
+    'M95 55Q99 76 86 86Q87 99 74 106Q72 117 60 120Q55 132 46 132Q39 140 31 139' +
+    'Q28 128 37 122Q38 111 49 107Q48 95 59 90Q61 80 73 77Q86 73 95 55Z', fill, 2.65,
+  ) +
+    path('M90 74Q86 83 76 84Q79 97 71 104Q68 117 58 117Q54 130 43 129L32 138' +
+      'Q39 140 46 132Q55 132 60 120Q72 117 74 106Q87 99 86 86Z', '#4556bc', 0) +
+    stroke('M86 86Q76 85 68 92Q62 98 63 110M59 90Q62 91 65 96' +
+      'M74 106Q64 107 56 115Q50 121 50 130M49 107Q55 107 58 113M60 120Q45 121 39 135M37 122Q42 122 45 126', '#343870', 2.15) +
+    stroke('M66 86L73 82M69 100L74 95M54 104L55 101M56 121L63 114M42 119L45 115M37 132L40 129', shine, 2.65) +
+    ribbon;
+}
+
+// The same twist wraps around the nape and disappears under the side locks.
+function qwenTwist() {
+  const lowerEdge = 'L-87 123Q-79 111 -64 104Q-52 100 -42 88Q-25 89 -15 77Q-2 78 12 65Q30 67 39 56Q56 57 66 46';
+  const twist = 'M49 -19C67 -4 76 21 57 34Q43 31 34 42Q19 38 9 47Q-6 46 -17 58' +
+    'Q-34 58 -42 71Q-60 73 -68 87Q-83 93 -93 109' +
+    lowerEdge + 'C98 41 85 -6 61 -17';
+  return path(twist, fill, 0) +
+    path('M80 32Q76 43 56 41Q49 50 28 50Q17 58 -4 60Q-15 71 -33 73' +
+      'Q-41 86 -62 91Q-71 101 -88 109' +
+      lowerEdge + 'Q77 45 80 32Z', '#475aba89', 0) +
+    stroke(twist, '#333569', 2.25) +
+    stroke('M66 7Q80 23 75 33M80 9Q83 23 79 29M57 34Q69 35 75 43M66 46Q48 42 39 56' +
+      'M34 42Q47 43 52 47M39 56Q22 50 12 65M9 47Q19 48 26 57M12 65Q-3 60 -15 77' +
+      'M-17 58Q-6 57 -3 67M-15 77Q-29 71 -42 88M-42 71Q-34 70 -29 78M-42 88Q-52 85 -64 104' +
+      'M-68 87Q-61 86 -57 94M-69 105Q-70 99 -79 95', '#393f81', 2.1) +
+    stroke('M60 39L65 40M46 42L51 39M18 49L23 46M35 50L41 48M8 58L14 55' +
+      'M-9 61L-14 62M-22 71L-15 66M-46 82L-40 77M-69 96L-63 95', shine, 2.7) +
+    path('M-80 44C-96 97 -69 111 -81 157Q-94 135 -96 105', fill, 0) +
+    stroke('M-80 44C-96 97 -69 111 -84 163M-94 123Q-91 139 -91 148', '#393f81', 2.3);
+}
+
 // Side silhouettes use a separate temple and curl. Keep the entire pupil
 // clear, even for tool poses where the profile eye moves toward the ear.
 function profile(i) {
@@ -284,21 +321,11 @@ function profile(i) {
   ][i];
   let result = path(temple[i], fill, 3) + stroke('M8 34Q3 53 7 67', hairline, 1.9);
   result += stroke('M-64 65Q-27 60 -16 33M-42 75Q-31 70 -22 60', hairline, 1.9);
+  if (i === 9) result += at(-32, 9, 1, stretch(.56, .46, qwenTwist()));
   if (i === 2 || i === 10) result += path('M14 66Q10 96 -13 93Q10 86 14 66Z', tip, 0);
   if (i === 3)
     result += oval(-83, 23, 19, 24, fill, 3.3) + stroke('M-80 35Q-103 20 -82 8Q-71 7 -81 24', hairline, 2.5);
   if (i === 8) result += path('M-80 24Q-127 37 -124 2Q-134 46 -82 41Z', fill, 3.4);
-  if (i === 9) {
-    for (let j = 0; j < 5; j++)
-      result += at(
-        -27 - j * 2,
-        71 + 16 * j,
-        1 - j * 0.07,
-        path('M-9 -9Q10 -14 12 7L-2 14Q-18 3 -9 -9Z', fill, 2.5) + stroke('M-4 -5L5 5', shine, 2.3),
-        j % 2 ? 27 : -21,
-      );
-    result += at(-37, 151, 0.52, bow('#505a9f'));
-  }
   if (i === 6 || i === 8 || i === 9)
     result += at(-12, 82, 0.85, stroke('M0 0V25', gold, 3) + at(0, 27, 0.72, diamond(tip)));
   return result;
@@ -645,27 +672,16 @@ function front(i) {
   }[i];
   if (temple) {
     const tendril = path(temple, fill, 3.1);
-    ends += tendril + at(5, 4, 0.87, mirror(tendril));
+    ends += tendril + (i === 9 ? qwenBraid() : at(5, 4, 0.87, mirror(tendril)));
   }
   if (i === 3) ends += pair(at(-61, 115, 0.32, star('#ffe397')));
   if (i === 4) ends += pair(stroke('M-86 79Q-107 100 -96 128', '#676193', 3.2));
   if (i === 6) ends += stroke('M-89 64Q-83 102 -66 102M72 69Q71 85 61 89', '#788cc4', 3);
-  if (i === 9)
-    ends +=
-      Array.from({ length: 5 }, (_, k) =>
-        at(
-          75 - k * 4,
-          68 + k * 17,
-          1 - 0.07 * k,
-          path('M-11 -13Q16 -7 12 12L-4 18Q-20 2 -11 -13Z', fill, 2.7) + stroke('M-11 -5L8 10', shine, 3),
-          k % 2 ? 32 : -27,
-        ),
-      ).join('') + at(55, 155, 0.53, bow('#4753a5'));
   if (i === 6 || i === 9 || i === 8)
     ends += pair(
       at(
-        -73,
-        89,
+        i === 9 ? -86 : -73,
+        i === 9 ? 82 : 89,
         0.86,
         stroke('M0 0L2 22', gold, 3) + at(2, 26, 0.7, diamond(i === 8 ? '#f86955' : '#7ac8ff')),
       ),
@@ -814,11 +830,7 @@ function hair(i, pose, hat = false) {
       oval(-93, -3, 23, 29, fill, 3.6) +
         stroke('M-94 15C-121 -4 -86 -39 -81 -12Q-82 9 -97 -1', hairline, 3.6),
     );
-  if (back && i === 9)
-    out +=
-      Array.from({ length: 6 }, (_, k) =>
-        at(-79 + k * 4, 42 + k * 17, 1 - k * 0.05, oval(0, 0, 11, 16, fill, 2.6), k % 2 ? 27 : -27),
-      ).join('') + at(-54, 141, 0.54, bow('#5359a9'));
+  if (back && i === 9) out += qwenTwist();
   if (back && i === 6)
     out += at(-4, 128, 1.12, path('M-64 -12Q-44 7 -15 6L-36 21Q-69 16 -64 -12Z', '#c92636', 2.6));
   if (!hat) {

@@ -209,6 +209,34 @@ test('11 distinct neutral faces, profile views and closed-eye poses', async () =
   assert.equal(uniqueMouths.size, 11);
   assert.equal(silhouettes.size, 11);
 });
+test('Qwen\'s braid reaches the front shoulder and leaves no clasp on her back or profile', async () => {
+  const { svg } = require('../art/costumes.cjs');
+  const { hair } = require('../art/hair.cjs');
+  // Local hair pin coordinates. Sample below the earrings to isolate the ribbon.
+  for (const hat of [false, true]) {
+    for (const pose of [0, 1, 2]) {
+      const image = Buffer.from(svg(160, 50, '-80 130 160 50', hair(9, pose, hat)));
+      const pixels = await sharp(image).raw().toBuffer();
+      const clasp = [];
+      let belowCollar = false;
+      for (let p = 0; p < pixels.length; p += 4) {
+        if (pixels[p + 3] < 160) continue;
+        belowCollar = true;
+        if (pixels[p] > pixels[p + 2] + 32) {
+          const px = p / 4;
+          clasp.push({ x: px % 160 - 80, y: 130 + Math.floor(px / 160) });
+        }
+      }
+      if (pose === 2) assert.ok(!belowCollar, 'dangling strand below the profile collar');
+      if (pose === 1) assert.equal(clasp.length, 0, 'front clasp visible through the rear hair');
+      if (pose === 0) {
+        assert.ok(clasp.length > 0, 'missing clasp');
+        assert.ok(clasp.every(({ x, y }) => x >= 12 && x <= 38 && y >= 136 && y <= 160), 'clasp off shoulder');
+      }
+    }
+  }
+});
+
 test('neutral eyes, fringe and jaw follow the eleven upright chibi references', async () => {
   const { proportions } = require('../art/proportions.cjs');
   const { hair, mantle } = require('../art/hair.cjs');
