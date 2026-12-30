@@ -8,6 +8,10 @@
 
 ## 安装与招募
 
+**从工坊安装**　[订阅 AI Duplicants](https://steamcommunity.com/sharedfiles/filedetails/?id=3866453089)，等 Steam 下载完成后，在游戏主菜单的“模组”里启用它，按提示重启。已经有本地版的玩家，请只启用其中一份。
+
+**手动安装**　如果你使用自己打包的版本，请按下面的步骤操作。
+
 1. 备份存档并退出游戏。将构建好的 `Lila.OniDuplicants.zip` 解压到“文档”下的 `Klei/OxygenNotIncluded/mods/Local/Lila.OniDuplicants/`。检查 `mod.yaml` 和 `Lila.OniDuplicants.dll` 是否就在这个目录里。下载源码的玩家请先看下方的构建步骤。
 2. 在游戏的“模组”菜单启用 **AI Duplicants**，按提示重启。在新游戏中重选普通复制人，或在已有基地等候下一轮打印。
 3. 已招募的人保留名字、特质和兴趣。用过这些角色的存档请保持本 MOD 启用。移除后读档的兼容性没有保证。

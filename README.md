@@ -1,5 +1,7 @@
 # AI Duplicants
 
+**[在 Steam 创意工坊订阅 · Subscribe on the Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3866453089)**
+
 为《缺氧》加入 11 位 AI 娘复制人。开局或打印时就能遇到她们，也可以通过源码扩充角色阵容。
 
 Meet eleven AI-inspired Duplicants at colony selection or the Printing Pod. You can add more characters in the source.

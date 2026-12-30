@@ -8,6 +8,10 @@ Eleven AI-inspired Duplicants can join your colony at game start or through the 
 
 ## Install and play
 
+**Steam Workshop**　[Subscribe to AI Duplicants](https://steamcommunity.com/sharedfiles/filedetails/?id=3866453089). Once Steam finishes downloading, enable it under **Mods** on the main menu and restart when prompted. If you already have a local copy, enable only one version.
+
+**Manual installation**　Follow these steps for a build you packaged yourself.
+
 1. Back up your saves and quit the game. Extract the built `Lila.OniDuplicants.zip` into `Klei/OxygenNotIncluded/mods/Local/Lila.OniDuplicants/` under Documents. Check that `mod.yaml` and `Lila.OniDuplicants.dll` sit directly inside that folder. If you downloaded the source, build the ZIP first.
 2. Enable **AI Duplicants** under **Mods** and restart when prompted. Reroll a standard Duplicant when starting a colony, or wait for your next print.
 3. Existing recruits keep their names, traits and interests. Keep the mod enabled for saves that use these characters. Loading such saves after removing the mod has not been verified.
