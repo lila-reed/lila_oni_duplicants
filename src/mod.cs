@@ -15,6 +15,7 @@ namespace Lila.OniDuplicants
         {
             Folder = Path.GetDirectoryName(typeof(Mod).Assembly.Location);
             base.OnLoad(harmony);
+            Portraits.Install(harmony);
         }
     }
 

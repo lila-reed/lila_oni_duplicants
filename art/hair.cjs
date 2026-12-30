@@ -343,17 +343,17 @@ function fringe(i) {
   // These paths run from the crown at (72,-10), around the visible
   // forehead to the left temple. Keep a window for the outer lash fan.
   return [
-    'Q88 30 73 54Q68 35 31 -4Q35 23 17 45Q22 51 28 54Q17 54 10 50Q4 54 -1 55L5 48Q-13 34 -22 4Q-22 22 -16 39Q-34 26 -33 1Q-51 26 -60 57L-76 20',
-    'Q87 19 70 53Q69 24 37 -7Q42 26 13 48Q21 34 15 20Q6 43 17 55Q-12 47 -22 5Q-24 35 4 53Q-34 37 -39 10Q-50 36 -64 52L-72 25',
-    'Q97 6 86 56Q69 32 44 12Q41 31 20 47L24 51Q11 49 6 47L-2 51L1 45Q-14 38 -21 5Q-46 31 -69 53L-74 23',
-    'Q94 34 76 54Q65 21 34 -3Q42 21 52 35Q34 28 22 6Q25 30 13 44Q16 48 25 51Q12 52 7 49Q2 51 -4 51L1 47Q-20 39 -26 5Q-46 25 -62 55L-81 39',
-    'Q86 29 70 49Q54 23 27 -2Q19 33 26 51Q14 43 11 27Q12 46 17 52L10 49L11 52Q-4 50 -10 28Q-7 48 1 51Q-17 47 -24 21L-22 40Q-31 27 -35 10Q-49 30 -55 57L-74 25',
-    'Q89 26 71 58Q68 30 35 0Q38 26 48 35Q30 29 17 9Q24 33 13 45Q16 50 24 52Q17 52 9 49Q5 54 -4 55L3 48Q-9 43 -22 9Q-18 30 -10 40Q-32 29 -38 13Q-52 32 -64 55L-73 24',
-    'Q95 26 73 57Q64 23 28 -3Q27 37 12 49Q17 53 23 54Q10 55 6 51L-4 55L2 49Q-19 36 -21 11Q-49 29 -64 56L-78 17',
-    'Q83 26 72 56Q65 29 30 -6Q34 28 49 35Q35 32 20 9Q26 33 11 49L20 55Q14 55 6 52L-4 55L0 51Q-19 41 -26 7Q-35 32 -59 55L-77 23',
-    'Q99 20 72 50Q65 24 39 6Q40 23 49 30Q37 27 35 -3Q34 36 -7 53Q11 35 15 11Q-1 38 -37 37Q-11 26 -9 1Q-37 28 -64 49L-79 27',
-    'Q89 24 71 59Q65 27 31 -3Q37 33 12 52Q15 42 11 22Q6 41 14 53Q-15 52 -26 13Q-25 32 -16 38Q-41 36 -44 18Q-54 40 -61 53L-78 19',
-    'Q92 19 76 51Q66 21 37 -4Q39 26 48 31Q31 28 27 13Q25 32 12 38Q16 42 21 43Q13 44 8 42Q-1 47 -7 46L2 39Q-22 30 -27 2Q-45 23 -66 48L-81 17',
+    'Q88 30 73 54Q68 32 32 -4C38 18 25 42 10 51Q5 55 0 54C10 41 -11 30 -22 4Q-20 23 -13 37Q-30 27 -34 3Q-45 28 -60 57L-76 20',
+    'Q87 19 70 53Q66 27 37 -7C43 21 27 46 13 53Q-3 49 -22 5Q-24 34 0 52Q-29 40 -39 10Q-50 36 -64 52L-72 25',
+    'Q97 6 86 56Q69 32 44 12Q39 39 20 49Q11 53 1 49Q-13 41 -21 5Q-46 31 -69 53L-74 23',
+    'Q94 34 76 54Q65 21 34 -3Q40 21 51 34Q34 28 22 6C28 28 13 46 2 52Q-17 42 -26 5Q-46 25 -62 55L-81 39',
+    'Q86 29 70 49Q54 23 27 -2Q21 27 26 51Q14 43 11 27Q12 46 17 52Q1 53 -10 28Q-7 48 1 51Q-17 47 -24 21L-22 40Q-31 27 -35 10Q-49 30 -55 57L-74 25',
+    'Q89 26 71 58Q68 30 35 0Q38 26 48 35Q30 29 17 9C25 29 14 46 1 54Q-11 46 -22 9Q-18 30 -10 40Q-32 29 -38 13Q-52 32 -64 55L-73 24',
+    'Q95 26 73 57Q64 23 28 -3C30 22 19 44 5 53Q-15 40 -21 11Q-49 29 -64 56L-78 17',
+    'Q83 26 72 56Q65 29 30 -6Q34 28 49 35Q35 32 20 9C28 28 13 48 1 54Q-19 41 -26 7Q-35 32 -59 55L-77 23',
+    'Q99 20 72 50Q65 24 39 6Q40 23 49 30Q37 27 35 -3Q30 31 -7 53Q9 35 15 11Q-1 38 -37 37Q-11 26 -9 1Q-37 28 -64 49L-79 27',
+    'Q89 24 71 59Q65 27 31 -3C37 26 27 43 12 51Q16 35 11 22Q7 43 14 53Q-15 52 -26 13Q-25 32 -16 38Q-41 36 -44 18Q-54 40 -61 53L-78 19',
+    'Q92 19 76 51Q66 21 37 -4Q39 26 48 31Q31 28 27 13Q24 33 8 45Q-11 36 -27 2Q-45 23 -66 48L-81 17',
   ][i];
 }
 const lace =
@@ -366,6 +366,22 @@ const laceBand =
 const ribbon = path('M-9 0L-19 54L-9 45L-2 58L7 -1Z', black, 3);
 const diamond = (color) => path('M0 -12L9 0L0 13L-9 0Z', color, 2.4);
 const bells = stroke('M-4 0L-12 30M5 0L12 31', cream, 2.4) + pair(at(11, 34, .86, oval(0, 0, 12, 12, '#d9d9e2', 2.7) + stroke('M-9 1L10 -1M0 0V11')));
+// Small enamel emblems remain readable at the scale of the hair pins.
+const knot = Array.from({ length: 6 }, (_, k) => at(0, 0, 1,
+  stroke('M-3 -5L-9 -9Q-15 -13 -10 -19Q-5 -25 2 -20L11 -14Q16 -10 12 -5L5 0', '#493d61', 6.3) +
+  stroke('M-3 -5L-9 -9Q-15 -13 -10 -19Q-5 -25 2 -20L11 -14Q16 -10 12 -5L5 0', '#f9f3ff', 3.6), 60 * k)).join('');
+const prism = path('M0 -33Q4 -7 27 0Q5 4 0 33Q-6 6 -27 0Q-6 -6 0 -33Z', '#ffdb83', 3.8) +
+  path('M0 -27L0 0L-21 0Q-5 -6 0 -27Z', '#a9e4ff', 0) +
+  path('M0 -27Q4 -6 21 0L0 0Z', '#9774ff', 0) +
+  path('M21 0Q5 5 0 27L0 0Z', '#e578ef', 0) +
+  path('M0 0L0 27Q-5 6 -21 0Z', '#728bff', 0) + stroke('M0 -24V22M-16 0H17', '#fff1b5', 1.4);
+// Three white tabs around a triangular opening. Keep the top edge
+// horizontal by counter-rotating the medallion on the slanted cap.
+const qwenBadge = pair(path('M-23 2L-16 -4L-14 7Z', gold, 1.6)) +
+  path('M-3 -16L0 -25L4 -16L4 16L0 23L-3 16Z', gold, 1.6) +
+  oval(0, 0, 18, 18, '#ffce72', 2.4) + oval(0, 0, 14.6, 14.6, '#4053ac', 1.4) +
+  Array.from({ length: 3 }, (_, k) => at(0, 0, 1,
+    path('M-7 -5Q-9 -8 -6 -11L-4 -12L0 -10L6 -10Q9 -7 6 -5L1 -5L-4 -3Z', cream, 0), k * 120)).join('');
 function ornament(i, back, side) {
   const horn =
     path('M-57 -22C-77 -20 -100 -32 -103 -51C-105 -76 -67 -76 -82 -110Q-45 -87 -64 -67Q-43 -54 -46 -41Z', '#f2e6ff', 3.1) +
@@ -416,7 +432,7 @@ function ornament(i, back, side) {
     case 0:
       return (
         ears(horn) + elf +
-        pin(83, 10, .86, stroke('M0 5L-1 70', black, 2) + at(-2, 34, .68, diamond('#e9cdfe')) + at(-1, 57, .52, diamond(cream)) + path('M-1 64L-8 89L8 89Z', cream, 2.1) + rose, -3)
+        pin(83, 10, .86, stroke('M0 5L-1 70', black, 2) + at(-2, 34, .68, diamond('#e9cdfe')) + at(-1, 57, .52, diamond(cream)) + path('M-1 64L-8 89L8 89Z', cream, 2.1) + at(0, 0, .94, knot), -3)
       );
     case 1:
       return pin(
@@ -435,8 +451,8 @@ function ornament(i, back, side) {
     case 3:
       return (
         ears(cat) +
-        pin(84, -2, 1, star('#a5cfff') + at(0, 0, 0.64, star('#c87aff')) + at(-33, 33, 0.42, star(gold))) +
-        pin(-125, 59, 0.5, star('#eda0f6'))
+        pin(84, -2, 1.1, prism + at(-26, 29, .36, prism), 8) +
+        pin(-125, 59, 0.5, prism)
       );
     case 4:
       return (
@@ -494,11 +510,14 @@ function ornament(i, back, side) {
           1,
           ribbon +
             bow('#302c57') +
-            path('M-13 -7L-2 -39L13 -7Z', '#3b3a61', 3) +
-            stroke('M4 -23L34 -33', '#fa6591', 3) +
-            stroke('M5 -19L35 -29', gold, 3) +
-            stroke('M6 -15L36 -25', '#5affef', 3) +
-            stroke('M-7 -5V11M-6 3L2 -5M-5 2L3 11M13 29V48L25 44V26Z', cream, 2.6) +
+            stroke('M4 -23L34 -33', '#fa6591', 4) +
+            stroke('M5 -19L35 -29', gold, 4) +
+            stroke('M6 -15L36 -25', '#5affef', 4) +
+            path('M-16 -5L-2 -38L15 -5Z', '#28243e', 4) +
+            stroke('M-12 -8L-2 -31L11 -8Z', '#e8cb84', 2.3) +
+            oval(0, 4, 11, 12, '#26223f', 0) +
+            stroke('M-5 -1V15M-4 8L5 0M-3 7L6 15', '#fff4ca', 3.8) +
+            stroke('M13 29V48L25 44V26Z', cream, 2.6) +
             bead(9, 47, 5, gold) +
             bead(21, 45, 5, gold),
           -8,
@@ -514,10 +533,10 @@ function ornament(i, back, side) {
         path('M-57 1C-63 -31 -6 -55 37 -30L57 -3Q18 24 -49 16Z', '#33396d', 4) +
           stroke('M-46 9Q-20 11 32 -20', cream, 11) +
           stroke('M-47 0Q6 0 28 -32', gold, 2) +
-          bead(-35, 3, 15, gold) +
-          at(-35, 3, 0.42, star('#7094ff')) +
           stroke('M-48 11L-68 39', '#ffe5b0', 4) +
-          at(-69, 43, 0.72, diamond('#6071ec')),
+          at(-69, 43, 0.72, diamond('#6071ec')) +
+          at(-49, 17, .63, bow(cream), 48) +
+          at(-35, 3, 1.11, qwenBadge, 21),
         -21,
       );
     case 10:
@@ -805,4 +824,44 @@ function hair(i, pose, hat = false) {
   }
   return defs(i, false) + at(3, y, 1, stretch(sx, sy, out));
 }
-module.exports = { hair, locks, raisedFringe, mantle };
+// The rear hair lies over the shoulders and clothing. Its upper edge is
+// tucked under hair(i, 1), and never includes a face or head ornaments.
+// Coordinates, scaling and gradient match that rear drawing exactly.
+function backLocks(i) {
+  const { sx, sy, y } = proportions(i);
+  const len = (lengths[i] - y) / sy;
+  let out = '';
+  if (i === 8) return ''; // short bob ends at the head
+  if (i === 5 || i === 10) {
+    const tail = path('M-64 49C-94 59 -86 89 -119 113Q-166 146 -144 172Q-155 154 -131 146C-152 185 -126 207 -99 190Q-119 196 -105 177C-77 160 -72 131 -78 108Q-86 81 -64 49Z', 'url(#cascade)', 3.7) +
+      stroke('M-78 70Q-86 112 -117 132Q-137 150 -133 168M-91 116Q-89 143 -111 165', hairline, 2.6) +
+      path('M-112 123Q-139 141 -139 155L-129 144L-126 146Z', shine, 0);
+    out = i === 5 ? pair(tail) : at(-2, 0, 1, tail);
+  } else {
+    out = path(`M-99 57Q-4 37 97 55Q106 116 93 ${len - 56}
+      Q82 ${len - 19} 62 ${len - 30}Q56 ${len - 8} 25 ${len - 16}
+      Q7 ${len + 14} -36 ${len - 9}L-35 ${len - 23}
+      Q-81 ${len} -100 ${len - 72}Q-92 78 -99 57Z`, 'url(#cascade)', 0).replace('<path ', '<path stroke="none" ');
+    out += stroke(`M97 55Q106 116 93 ${len - 56}
+      Q82 ${len - 19} 62 ${len - 30}Q56 ${len - 8} 25 ${len - 16}
+      Q7 ${len + 14} -36 ${len - 9}L-35 ${len - 23}
+      Q-81 ${len} -100 ${len - 72}Q-92 78 -99 57`, black, 3.7);
+    out += stroke(`M-70 65Q-67 122 -79 ${len - 66}
+      M-42 65C-51 111 -45 155 -56 ${len - 39}
+      M-12 61C-30 112 -3 148 -22 ${len - 21}
+      M19 59Q39 107 18 ${len - 31}M60 63Q79 111 53 ${len - 48}`, hairline, 2.5);
+    out += path('M-71 79Q-69 108 -78 126L-71 119L-73 133Q-61 116 -71 79Z', shine, 0);
+    out += stroke(`M-33 99Q-27 125 -32 143M37 89Q51 123 39 ${len - 57}`, shine, 3.2);
+    if ([0, 1, 2, 3, 7, 9].includes(i)) {
+      const wave = path('M-70 108C-46 144 -91 157 -73 183Q-61 198 -49 186Q-62 211 -81 192C-105 169 -61 147 -70 108Z', 'url(#cascade)', 2.7);
+      out += at(0, 0, 1, wave) + at(1, -3, .96, mirror(wave));
+    }
+  }
+  // Match the crown's full-height gradient so the overlap has no colour seam.
+  const [, , root, end] = crew[i];
+  const gradient = `<defs><linearGradient id="rearLocks" gradientUnits="userSpaceOnUse" x1="0" y1="-70" x2="0" y2="${len}">
+    <stop stop-color="#${root}"/><stop offset=".46" stop-color="${mids[i]}"/><stop offset="1" stop-color="#${end}"/>
+    </linearGradient></defs>`;
+  return gradient + at(3, y, 1, stretch(sx, sy, out.replaceAll('url(#cascade)', 'url(#rearLocks)')));
+}
+module.exports = { hair, locks, raisedFringe, mantle, backLocks };

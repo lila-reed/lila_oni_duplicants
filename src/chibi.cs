@@ -49,15 +49,27 @@ namespace Lila.OniDuplicants
         internal static void Apply(Accessorizer accessories)
         {
             if (accessories == null) return;
-            var controller = accessories.GetComponent<KBatchedAnimController>();
-            if (controller == null) return;
+            Apply(accessories.GetComponent<KBatchedAnimController>(), accessories.GetAccessory(Db.Get().AccessorySlots.Hair));
+        }
+
+        internal static void Apply(KBatchedAnimController controller, Accessory hair)
+        {
+            if (controller == null || controller.GetComponent<SymbolOverrideController>() == null) return;
             if (Active.TryGetValue(controller, out var previous))
             {
                 controller.onAnimEnter -= previous.UpdatePose;
-                previous.swaps.RemoveSymbolOverride("snapto_cheek", CheekLayer);
+                // A recycled portrait may already have received someone else's outfit.
+                foreach (var old in previous.swaps.GetSymbolOverrides)
+                    if (old.sourceSymbol?.build == previous.atlas &&
+                        (old.priority == CheekLayer || old.priority == 3 ||
+                         (old.priority == 0 && IsExtra(old.targetSymbol))))
+                        previous.swaps.RemoveSymbolOverride(old.targetSymbol, old.priority);
+                // Removing a symbol from the list doesn't clear the GPU slot.
+                // DSS and the bed selector reuse controllers across characters.
+                if (controller.GetBatch() != null && controller.symbolOverrideInfoGpuData != null)
+                    previous.ClearAttachments();
                 Active.Remove(controller);
             }
-            var hair = accessories.GetAccessory(Db.Get().AccessorySlots.Hair);
             if (hair == null || hair.animFile == null || hair.animFile.name != "lila_crew_kanim") return;
             if (!int.TryParse(hair.Id.Substring("hair_".Length), out int code) ||
                 code < Crew.First || code >= Crew.First + Crew.Ids.Length) return;
@@ -74,8 +86,64 @@ namespace Lila.OniDuplicants
             foreach (string target in Limbs)
                 swaps.AddSymbolOverride(target, look.Part(target,
                     target == "hand_paint" || target == "arm_upper" || target == "arm_lower"));
+            int index = code - Crew.First;
+            if (index == 0 || (index >= 2 && index <= 4))
+                swaps.AddSymbolOverride(Motion.Tail, look.Part("tail"));
+            if (index == 0) swaps.AddSymbolOverride(Motion.Wings, look.Part("wings"));
             controller.onAnimEnter += look.UpdatePose;
             look.UpdatePose(HashedString.Invalid);
+        }
+
+        private static bool IsExtra(HashedString slot)
+        {
+            if (slot == "snapto_headshape" || slot == "snapto_eyes" || slot == "snapto_mouth" ||
+                slot == Motion.Tail || slot == Motion.Wings) return true;
+            foreach (var limb in Limbs) if (slot == limb) return true;
+            return false;
+        }
+
+        private static readonly KAnimHashedString[] Tucked = {
+            "snapto_hair", "snapto_hair_always", "snapto_hat_hair", Motion.Tail, Motion.Wings
+        };
+
+        private bool covered;
+        private KAnim.Build.Symbol helmet;
+
+        private void ClearAttachments()
+        {
+            var group = KAnimBatchManager.Instance().GetBatchGroupData(controller.batchGroupID);
+            var empty = new KAnim.Build.SymbolFrameInstance();
+            for (int n = 3; n < Tucked.Length; ++n)
+            {
+                var slot = group.GetSymbol(Tucked[n]);
+                if (slot != null) controller.SetSymbolOverride(slot.firstFrameIdx, ref empty);
+            }
+        }
+
+        private void FitHelmet()
+        {
+            var manager = KAnimBatchManager.Instance();
+            var group = manager.GetBatchGroupData(controller.batchGroupID);
+            var head = group.GetSymbol(HeadSlot);
+            int index = swaps.GetAtlasIdx(atlas.GetTexture(0));
+            if (head == null || index < 0) return;
+            if (helmet == null) helmet = Part("helmet");
+            controller.SetSymbolOverrides(head.firstFrameIdx, head.numFrames, index,
+                manager.GetBatchGroupData(atlas.batchTag), helmet.firstFrameIdx, helmet.numFrames);
+            // The gathered style contains both hair layers. Clear their normal
+            // art for this submission only. Untouched suit symbols own the visor.
+            var empty = new KAnim.Build.SymbolFrameInstance { buildImageIdx = index };
+            foreach (var slot in Tucked)
+            {
+                var target = group.GetSymbol(slot);
+                if (target == null) continue;
+                for (int n = 0; n < target.numFrames; ++n)
+                    controller.SetSymbolOverride(target.firstFrameIdx + n, ref empty);
+            }
+        }
+        internal static int Style(KBatchedAnimController controller)
+        {
+            return Active.TryGetValue(controller, out var look) && !look.covered ? look.code : -1;
         }
 
         private void UpdatePose(HashedString _)
@@ -291,8 +359,21 @@ namespace Lila.OniDuplicants
             private static void Postfix(SymbolOverrideController __instance, KBatchedAnimController ___animController,
                 System.Collections.Generic.List<SymbolOverrideController.SymbolEntry> ___symbolOverrides, FaceGraph ___faceGraph)
             {
-                if (!__instance.applySymbolOverridesEveryFrame || ___animController == null ||
-                    !Active.TryGetValue(___animController, out var look) || !look.checkRaisedHead) return;
+                if (___animController == null || !Active.TryGetValue(___animController, out var look)) return;
+                look.covered = false;
+                foreach (var part in ___symbolOverrides)
+                {
+                    if (part.priority <= 0 || part.targetSymbol != "torso" || part.sourceSymbol.build == look.atlas) continue;
+                    look.covered = true;
+                    string name = part.sourceSymbol.build.name;
+                    if (name.StartsWith("body_oxygen", StringComparison.OrdinalIgnoreCase) ||
+                        name.StartsWith("body_jetpack", StringComparison.OrdinalIgnoreCase) ||
+                        name.StartsWith("body_leadsuit", StringComparison.OrdinalIgnoreCase))
+                        look.FitHelmet();
+                    else look.ClearAttachments();
+                    return;
+                }
+                if (!__instance.applySymbolOverridesEveryFrame || !look.checkRaisedHead) return;
                 FacePlacement.FitCrown(___animController, __instance, look.atlas, ___symbolOverrides);
                 if (look.eyePose == EyePose.Chew && ___animController.CurrentAnim != null)
                     FitBite(___animController, __instance, look.Eyes, look.Blink, ___animController.CurrentAnim,

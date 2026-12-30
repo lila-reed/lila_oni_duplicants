@@ -16,10 +16,10 @@ const { skirt } = require('./dresses.cjs');
 // off with the outfit, including when the game equips a suit.
 function tail(i) {
   if (i === 0) {
-    const plume = path('M24 -47C126 -88 146 -27 147 -2L157 -12L153 10L160 5Q160 43 101 41Q81 44 54 22Q127 29 112 -10Q108 -35 51 -14Z','#dfd8ee',3.5);
-    return plume + path('M62 -35Q121 -58 133 -11L129 -17L126 -9Q129 -35 62 -23Z','#fff8ff',0) +
-      path('M97 -48Q126 -41 133 2M109 -46Q137 -33 140 5M117 -24L140 -37M121 -14L146 -25M125 -4L148 -13','none',1.8).replace('stroke-width','stroke="#ab97c6" stroke-width')+
-      path('M145 2L152 11L158 8Q152 40 107 37Q144 27 145 2Z',white,1.6);
+    const plume = path('M24 -38C79 -65 112 -32 114 -5L123 -16L120 7L127 3Q128 37 82 36Q64 37 44 17Q102 23 91 -8Q87 -29 48 -12Z','#dfd8ee',3.5);
+    return at(16, -7, 1.24, plume + path('M54 -34Q96 -50 106 -12L101 -18L99 -10Q98 -33 54 -22Z','#fff8ff',0) +
+      path('M79 -42Q101 -34 105 0M87 -39Q108 -27 111 3M94 -22L109 -32M99 -12L114 -22','none',1.8).replace('stroke-width','stroke="#ab97c6" stroke-width')+
+      path('M112 1L119 9L125 6Q120 33 86 32Q111 23 112 1Z',white,1.6));
   }
   if (i === 2)
     return (
@@ -46,10 +46,10 @@ function tail(i) {
   return '';
 }
 
-function drape(i, pose) {
+function drape(i, pose, attachments) {
   const back = [20, 21, 22, 24].includes(pose), folded = pose === 2 || (pose >= 10 && pose <= 12);
   const cloth = skirt(i, back);
-  const plume = tail(i);
+  const plume = attachments ? attachment(i, 'tail', pose) : '';
   // Back poses lift the knees. Fold the hem toward the waist so that the
   // leading boot and the bent leg can still be read on a ladder. Index 2
   // is shared by sitting, curling up in bed and pulling up over a ledge.
@@ -58,24 +58,39 @@ function drape(i, pose) {
   const sx = back ? 0.89 : folded ? 0.9 : 1;
   const hem = sy === 1 ? cloth : `<g transform="translate(0 -46) scale(${sx} ${sy}) translate(0 46)">${cloth}</g>`;
   if (!plume) return hem;
-  const tucked = folded ? '<g transform="translate(2 -10) scale(.58 .68)">' + plume + '</g>' : plume;
-  return (back ? at(-4, -6, 0.87, mirror(plume)) : tucked) + hem;
+  return plume + hem;
 }
 
 function wings(back) {
   const ivory='#fff9ff', lilac='#d9ceef';
-  const wing = path('M-22 -50Q-63 -100 -96 -95Q-153 -94 -163 -13Q-134 -50 -107 -34Q-82 -56 -57 -29Z', lilac, 3.6) +
-    path('M-67 -74Q-123 -110 -154 -32Q-104 -83 -67 -57Z',ivory,0) +
-    path('M-105 -43Q-96 -81 -77 -85L-82 -75Q-96 -61 -105 -43Z',ivory,2) +
-    path('M-49 -72L-34 -49L-73 -31Q-112 -97 -159 -22Q-125 -113 -49 -72Z','#f4eeff77',1.6) +
-    at(-84,-91,.23,star(ivory));
-  return back ? '<g transform="translate(0 -5) scale(.84 .84)">' + twins(wing) + '</g>' : at(14, -4, 1, twins(wing), -7);
+  const wing = path('M-22 -64Q-55 -101 -80 -79Q-102 -65 -132 -12Q-107 -19 -92 -40Q-100 -17 -78 -23Q-60 -34 -52 -47Q-48 -29 -32 -39Z', lilac, 3.4) +
+    path('M-32 -68Q-62 -94 -79 -72L-124 -21Q-92 -43 -75 -62Q-66 -75 -50 -67Z',ivory,1.8) +
+    path('M-77 -62Q-77 -50 -96 -36M-59 -65Q-58 -54 -71 -34M-44 -63L-54 -48','none',1.8).replace('stroke-width','stroke="#ab97c6" stroke-width') +
+    at(-65,-75,.18,star(ivory));
+  return back ? '<g transform="translate(0 -5) scale(.84 .84)">' + twins(wing) + '</g>' : at(0, 0, 1, twins(wing));
 }
 
-function bodice(i, back, folded) {
+// Attachments use the same local origins as torso (wings) and belt (tail).
+function attachment(i, kind, f = 0) {
+  const back = [20, 21, 22, 24].includes(f);
+  const folded = f === 2 || (f >= 10 && f <= 12);
+  if (kind === 'wings') {
+    if (i !== 0) return '';
+    return folded ? '<g transform="translate(0 -23) scale(.60 .62)">' + wings(false) + '</g>' : wings(back);
+  }
+  if (kind === 'tail') {
+    const plume = tail(i);
+    if (!plume) return '';
+    if (back) return at(-4, -6, .87, mirror(plume));
+    return folded ? '<g transform="translate(2 -10) scale(.58 .68)">' + plume + '</g>' : plume;
+  }
+  throw Error('Unknown attachment ' + kind);
+}
+
+function bodice(i, back, folded, attachments) {
   const [c, t, l] = palette(i);
   let out = '';
-  if (i === 0)
+  if (i === 0 && attachments)
     out += folded ? '<g transform="translate(0 -23) scale(.60 .62)">'+wings(false)+'</g>' : wings(back);
   const main = [white,'#fff2db',c,'#301e51',white,'#301a2e','#f0faff',white,'#fff6ed','#ecf6ff',white][i];
   out += path('M-47 -87Q-41 -109 -20 -113Q0 -107 20 -113Q41 -109 47 -87L34 -52L33 -26Q0 -19 -33 -26L-35 -51Z',main,3.5);
@@ -84,10 +99,9 @@ function bodice(i, back, folded) {
   const bib = (tone)=>path('M-26 -100L0 -85L26 -100L18 -56H-18Z',tone,2.9);
   switch(i){
     case 0:
-      return out + twins(path('M-40 -88L-25 -109L-9 -94L-18 -56L-31 -67Z','#eee9ff',2.3) +
-        path('M-20 -91Q-10 -64 -8 -58L-34 -73L-26 -74Z',white,1.7)) +
-        path('M-8 -102L0 -85L9 -102L4 -75L0 -66L-5 -77Z','#bea7dd',2.1) +
-        at(0,-86,.21,star(white));
+      return out + twins(path('M-39 -91L-25 -109L-17 -96L-25 -61L-34 -58Z','#eee9ff',2.1)) +
+        path('M-20 -106Q-5 -96 27 -91L32 -80Q1 -87 -24 -96Z','#e6dcf5',2) +
+        [-13,0,13,25].map((x,j)=>oval(x,-97+j*3,3.1,2.2,'#a98fc6',1.2)).join('');
     case 1:
       return out+twins(path('M-29 -63L-44 -95L-34 -104L-7 -91L-15 -69Z',white,2.4))+
         path('M-32 -79Q0 -68 32 -79L34 -57H-33Z','#432b32',2.4)+
@@ -119,7 +133,9 @@ function bodice(i, back, folded) {
       return out + twins(path('M-8 -107L-36 -89L-25 -73L-3 -88Z',white,2.3)) +
         path('M-18 -79L-3 -72L17 -82L4 -65L-4 -65Z','#8d9bf0',2) + at(0,-87,.43,star(gold));
     case 10:
-      return out + path('M-36 -87L-1 -74L34 -89L21 -74L0 -68Z','#44d2fa',1.8)+
+      return out + twins(path('M-34 -103L-48 -96L-51 -83L-39 -74L-27 -83L-26 -98Z','#ddd9ff',2.8) +
+        path('M-46 -92L-36 -97L-30 -91L-40 -84Z','#6860d4',1.8)) +
+        path('M-36 -87L-1 -74L34 -89L21 -74L0 -68Z','#44d2fa',1.8)+
         path('M-21 -102H22L1 -88Z','#5147de',2.2) + oval(-22,-76,8,8,'#8065f5',1.9) + oval(-22,-76,4,4,'#79ffff',0);
   }
   return out;
@@ -141,8 +157,9 @@ function neckline(i, back) {
   }
   if (back) return stand + path('M-26 -15L0 -8L26 -15L16 -3L0 7L-16 -3Z',i===5?navy:white,3.2);
   if (i === 0)
-    return stand + path('M-21 -27Q0 -18 21 -27L13 -15L26 -10L5 1L0 12L-5 1L-26 -10L-13 -15Z','#faf7ff',2.6) +
-      oval(0,-11,6.1,7.4,'#c6b5e9',2) + at(0,4,.19,star('#a287c3'));
+    return stand + path('M-18 -28L0 -18L18 -28L21 -14L1 -5L-21 -14Z','#faf7ff',2.6) +
+      path('M-17 -23L0 -14L17 -23','none',1.9).replace('stroke-width','stroke="#a98fc6" stroke-width') +
+      oval(1,-12,4.2,4.8,'#c6b5e9',1.6);
   if (i === 5)
     return stand + path('M-20 -26Q0 -20 20 -26L23 -12L8 -7L0 2L-8 -7L-23 -12Z','#301d33',3.1) +
       at(0,-8,.36,star(gold));
@@ -155,26 +172,40 @@ function neckline(i, back) {
     at(1,-5,.19,star(i===7||i===4?white:gold));
 }
 
-function outfit(i, kind, f) {
+function outfit(i, kind, f, options = {}) {
   const [c, t, l] = palette(i);
   const back = [20, 21, 22, 24].includes(f);
-  if (kind === 'belt') return drape(i, f);
+  if (kind === 'belt') return drape(i, f, options.attachments !== false);
   if (kind === 'pelvis') return mantle(i, f) + path('M-31 -18L31 -18L32 10Q0 22 -32 10Z', i === 3 || i === 10 ? navy : c, 3);
   if (kind === 'neck') return neckline(i, f === 1);
-  if (kind === 'torso') return bodice(i, back, f === 2 || (f >= 10 && f <= 12));
+  if (kind === 'torso') return bodice(i, back, f === 2 || (f >= 10 && f <= 12), options.attachments !== false);
   if (kind === 'arm_upper' || kind === 'arm_lower')
     return path('M34 12Q50 -2 66 12L71 83Q49 97 29 83Z', skin, 4);
   if (kind === 'arm_sleeve' || kind === 'arm_lower_sleeve') {
-    const puff = kind === 'arm_sleeve' && [0, 1, 2, 5, 7, 8].includes(i);
+    if (i === 10) {
+      if (kind === 'arm_sleeve') return (
+        path('M27 12Q50 -5 73 12L83 31L76 83L61 95H39L23 82L17 32Z','#e9e6ff',5) +
+        path('M24 20L40 9L59 9L77 22L70 39L30 39Z','#6561d9',4) +
+        oval(50,24,13,13,'#373786',3) + oval(50,24,7,7,'#55e7ff',2) +
+        path('M29 43L39 49L39 78L28 71ZM71 43L61 49L61 78L72 71Z','#63dfff',2.4) +
+        path('M34 81Q50 71 66 81L61 93H39Z','#5147ad',3)
+      );
+      return path('M31 6Q50 -1 69 6L79 29L73 90H27L21 29Z','#ddd9ff',5) +
+        path('M26 27L38 35V74L26 80ZM74 27L62 35V74L74 80Z','#5f55c8',3) +
+        path('M39 18H61V72H39Z','#4c48a3',3) +
+        path('M45 26H55V61H45Z','#55e7ff',2);
+    }
+    const puff = kind === 'arm_sleeve' && [1, 2, 5, 7, 8].includes(i);
     const color = i === 6 ? l : i === 1 ? white : c;
     return (
       path(
-        puff ? 'M31 93L25 57Q-8 28 15 12Q47 -4 80 11Q110 25 78 57L69 93Z' : 'M12 91L23 14Q48 -2 77 14L88 91Z',
+        puff ? 'M31 93L25 57Q-8 30 15 10Q47 -8 80 9Q110 25 78 57L69 93Z' : 'M12 91L23 12Q48 -5 77 12L88 91Z',
         color,
         6,
       ) +
       path('M15 70L85 70L85 91Q50 98 15 91Z', i === 2 ? white : l, 5) +
-      path('M23 60H76', 'none', 3)
+      path('M23 60H76', 'none', 3) +
+      (kind === 'arm_sleeve' ? path('M24 19Q49 6 76 19','none',2.2).replace('stroke-width','stroke="'+t+'" stroke-width') : '')
     );
   }
   if (kind === 'cuff')
@@ -203,4 +234,4 @@ function outfit(i, kind, f) {
   }
   throw Error('Unknown garment ' + kind);
 }
-module.exports = { outfit, skirt };
+module.exports = { outfit, skirt, attachment };

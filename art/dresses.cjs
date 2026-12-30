@@ -26,20 +26,22 @@ function rosette(x, y, radius, c, t) {
 
 function whiteDragon(back) {
   const light = '#f7f3ff', lavender = '#c0b2e2';
-  const train =
-    path('M-29 -57C-47 -35 -74 -9 -106 17Q-95 17 -99 27L-113 38Q-92 50 -79 43L-72 50Q-50 58 -36 47Q-27 38 -21 6L-7 -44Z', light, 3.5) +
-    path('M-30 -46L-65 40L-80 44L-67 18L-91 32L-64 -3Z', '#d9ceef', 2.2) +
-    path('M-26 -51Q-55 -34 -69 -8L-59 -12Q-77 0 -79 18L-66 11L-85 31Q-46 27 -30 2L-18 -43Z', snow, 2.8) +
-    line('M-95 34Q-91 42 -77 41M-70 45Q-47 52 -41 43M-41 -22L-54 16', '#9d88c4', 2) +
-    rosette(-67, 15, 11, snow, lavender);
-  let out = pair(train) + path('M-28 -50Q-29 -24 -41 -6Q0 14 41 -6Q29 -25 28 -50Z', snow, 3.1);
-  out += pair(path('M-26 -46L-31 13L-44 26L-39 -31L-53 -13L-44 -44Z', '#e4dcf5', 2.2) +
-    line('M-28 -22L-30 8M-19 -27L-20 0', '#b4a3d5', 1.9));
-  out += sash('#e5dbff', '#9a84c4');
-  if (back) return out + at(0,-45,.82,bow(snow));
-  return out + pair(rosette(-22, -51, 12, snow, '#b39acd')) +
-    path('M-11 -52L0 -61L11 -52L2 -25H-2Z', light, 2.7) +
-    line('M0 -29V8', '#8369a0', 2.2) + gem(0, 15, '#eee4ff') + shine(0, -49, .24, '#ad97da');
+  // A fitted, high-slit qipao with narrow trailing panels.
+  let out = pair(
+    path('M-31 -56Q-39 -24 -56 4L-77 31Q-58 35 -46 25L-47 40Q-27 40 -18 19L-13 -47Z',light,3.2) +
+    path('M-29 -44Q-40 -8 -65 25L-49 19L-44 30Q-29 11 -23 -26Z','#e3d7f1',2.1) +
+    line('M-32 -36Q-42 -5 -65 23M-48 28Q-32 15 -26 -11','#a78fc5',2.1) +
+    rosette(-49,15,7,snow,lavender)
+  );
+  out += path('M-30 -55Q-29 -19 -38 14L-29 26L-14 30L0 25L14 30L29 26L38 14Q29 -19 30 -55Z',snow,3.3);
+  out += pair(path('M-24 -48Q-25 -9 -34 16L-25 22L-13 -15L-10 -48Z','#e8ddf5',1.9) +
+    line('M-20 -43Q-21 -15 -29 15','#b49dce',2));
+  out += line('M-8 -46L-12 19Q0 26 12 19L8 -46','#c0a6d5',2.1) +
+    gem(0,10,light,.65) + sash('#e9dff5','#ad91c8');
+  return out + (back ? at(0,-48,.58,bow(snow)) :
+    line('M-24 -42Q-11 -31 1 -30L19 -43','#ab8fc1',2) +
+    rosette(0,-48,8,snow,lavender) + dot(9,-36,2,lavender));
+
 }
 
 function amber(back) {
@@ -60,26 +62,30 @@ function amber(back) {
 
 function whale(back) {
   const blue = '#18254f';
-  let out = frill(5, 77, 27, 19, '#fffefb') +
-    path('M-33 -57Q-54 -16 -89 3Q-7 44 89 3Q53 -15 33 -57Z', blue, 3.5);
-  out += line('M-84 1Q0 37 84 1', '#447cc6', 3.2) +
+  let out = frill(7, 78, 34, 18, '#fffefb') +
+    path('M-33 -57Q-54 -16 -89 9Q-7 49 89 9Q53 -15 33 -57Z', blue, 3.5);
+  out += line('M-84 7Q0 43 84 7', '#447cc6', 3.2) +
     pair(at(-64,1,.31,bow(gold),-15) + shine(-45, 12, .16));
   if (!back) {
-    out += path('M-32 -47L32 -47Q35 -21 54 -4Q50 9 37 7Q31 17 18 12Q10 21 0 17Q-9 21 -19 13Q-31 17 -38 7Q-49 10 -53 -3Q-33 -27 -32 -47Z',snow,2.9) +
+    out += path('M-29 -45L29 -45Q35 -20 55 2Q50 15 39 12Q32 22 20 18Q10 27 0 23Q-9 27 -19 19Q-31 23 -38 13Q-49 16 -54 3Q-33 -25 -29 -45Z',snow,2.9) +
+      path('M-23 -42H23Q30 -21 42 1Q28 15 0 13Q-28 15 -42 1Q-29 -21 -23 -42Z','#eef5ff',1.8) +
+      line('M-46 4Q0 29 46 4','#b6cbe6',1.7) +
       path('M-14 -10Q-10 -23 4 -17L14 -12L22 -20Q24 -12 19 -8Q13 1 0 -1Q-10 -1 -14 -10Z','#255cb1',0) +
-      dot(-7,-10,2,snow) + dot(-15,-20,2,'#3e99fa');
+      dot(-7,-10,2,snow) + dot(-15,-20,2,'#3e99fa') +
+      pair(path('M-28 -49L-34 -32L-27 -30L-21 -47Z',snow,1.8));
   }
   return out + sash(blue) + (back ? at(0,-45,.73,bow(snow)) : pair(dot(-24,-46,2.2)));
 }
 
 function starCat(back) {
-  let out = pair(path('M-25 -54L-49 -43Q-59 -9 -98 20L-83 19L-84 34Q-53 15 -31 7L-8 -42Z','#3b296c',3.2) +
-    path('M-45 -39L-58 7L-70 -3L-90 26Q-75 -1 -76 -18Z','#825cdc',2.5) +
-    line('M-48 -28L-75 25',gold,2) + shine(-80,28,.36));
-  out += path('M-35 -55L-70 -12Q0 6 70 -12L35 -55Z','#ffedff',3.1) +
-    pair(path('M-29 -49L-58 -15L-44 -17L-32 -7L-12 -17L-6 -46Z','#e8c7ff',2.2));
+  let out = pair(path('M-25 -54L-49 -43Q-59 -9 -88 23L-69 17L-74 32Q-48 18 -31 7L-8 -42Z','#3b296c',3.2) +
+    path('M-45 -39L-53 5L-63 -1L-79 23Q-68 -1 -70 -18Z','#825cdc',2.5) +
+    line('M-48 -28L-66 22',gold,2) + shine(-71,23,.23));
+  out += path('M-31 -52L-42 -18L-35 -9L-10 -6L0 -20L10 -6L35 -9L42 -18L31 -52Z','#493780',3.1) +
+    pair(path('M-25 -46L-33 -19L-13 -15L-4 -27L-6 -48Z','#7461ce',2.2) +
+      line('M-32 -18L-14 -14',gold,2));
   return out + sash('#2f234c') + (back ? at(0,-44,.57,bow('#b879ff')) :
-    path('M-34 -45L0 -28L34 -45L13 -12H-13Z','#503d91',2.8) + shine(0,-27,.51) + gem(0,-5,'#af5cf7',.72));
+    path('M-27 -47L0 -34L27 -47L12 -22H-12Z','#503d91',2.8) + shine(0,-34,.34) + gem(0,-15,'#af5cf7',.55));
 }
 
 function midnight(back) {

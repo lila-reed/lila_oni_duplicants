@@ -2,11 +2,11 @@ const { slots, poseNumber, density, eyeCorrections } = require('./poses.cjs');
 const fs = require('node:fs'),
   sharp = require('sharp'),
   { execFileSync } = require('node:child_process');
-const { hair, locks, raisedFringe } = require('../art/hair.cjs');
+const { hair, locks, raisedFringe, backLocks } = require('../art/hair.cjs');
 const { expandBuild, hash, inkBounds, frameBox } = require('./atlas.cjs');
 const { crew, svg, at } = require('../art/costumes.cjs');
 const { head, sockets, mouth, cheek, glove } = require('../art/faces.cjs');
-const { outfit } = require('../art/outfits.cjs');
+const { outfit, attachment } = require('../art/outfits.cjs');
 const { bust, model } = require('../art/preview.cjs');
 const root = 'obj/spriter/catalog',
   output = 'resources/anim/assets/lila_crew';
@@ -15,7 +15,10 @@ const root = 'obj/spriter/catalog',
 const offsets = [-2, -5, 3, -6, 7, 1, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, -7, -2, 0, -4];
 const repeated = (n, ...dims) => Array(n).fill(dims);
 const poses = {
+  wings: repeated(1, 0, -60, 296, 152),
+  tail: repeated(1, 0, -14, 368, 160),
   headshape: repeated(4, 6, -31, 376, 364),
+  helmet: repeated(4, 6, -31, 376, 364),
   resting: repeated(4, 6, -31, 376, 364),
   cheek: [
     [-27, 2, 52, 42],
@@ -74,9 +77,12 @@ poses.leg_skin = poses.leg;
 // These pieces are rendered by the character's own animation controller.
 const shared = new Set(['hand_paint', 'arm_lower', 'arm_upper']);
 const views = {
+  wings: '-148 -136 296 152',
+  tail: '-184 -94 368 160',
   hair: '-188 -124 376 400',
   hat_hair: '-188 -124 376 400',
   headshape: '-188 -92 376 364',
+  helmet: '-188 -92 376 364',
   resting: '-188 -92 376 364',
   cheek: '-26 -21 52 42',
   eyes: '-80 -70 160 140',
@@ -93,7 +99,17 @@ function render(i, part, f) {
   switch (part) {
     case 'hair':
     case 'hat_hair':
-      return hair(i, f, part === 'hat_hair');
+      return (f === 1 ? backLocks(i) : '') + hair(i, f, part === 'hat_hair');
+    case 'wings':
+    case 'tail':
+      return attachment(i, part);
+    case 'helmet': {
+      // Gather long hair under the transparent helmet. The visor and the
+      // animated face remain separate game layers.
+      const crown = f === 3 ? raisedFringe(i) : hair(i, f, true);
+      const cap = '<clipPath id="liner"><ellipse cx="5" cy="38" rx="84" ry="83"/></clipPath>';
+      return cap + '<g clip-path="url(#liner)">' + locks(i, f) + head(i, f) + crown + '</g>';
+    }
     case 'headshape':
     case 'resting': {
       const rear = locks(i, f);
@@ -113,7 +129,7 @@ function render(i, part, f) {
     case 'hand_paint':
       return at(0, 0, 0.76, glove(f));
     default:
-      return outfit(i, part, f);
+      return outfit(i, part, f, { attachments: false });
   }
 }
 const png = (source, file) => sharp(Buffer.from(source)).png().toFile(file);
@@ -126,6 +142,7 @@ async function build() {
     const code = 817100 + i;
     for (const [part, frames] of Object.entries(poses)) {
       if (i && shared.has(part)) continue;
+      if ((part === 'wings' || part === 'tail') && !attachment(i, part)) continue;
       const variants = new Map(),
         references = [];
       symbols.set(hash(part + '_' + code), references);
@@ -157,8 +174,8 @@ async function build() {
         references.push({ index: variant.index, ...frameBox(box, { width, height }, variant.crop) });
       }
     }
-    // Standalone portraits are original illustrations used for the small dream icons.
-    const portrait = svg(256, 256, '-153 -84 306 306', bust(i));
+    // Fixed square crops keep the eyes aligned in assignment lists and small icons.
+    const portrait = svg(256, 256, '-120 -88 252 252', bust(i));
     await png(portrait, 'resources/portraits/' + code + '.png');
     const card = svg(290, 360, '-180 -124 360 448', model(i));
     cards.push({ input: Buffer.from(card), left: 5 + 300 * (i % 4), top: 400 * Math.floor(i / 4) });

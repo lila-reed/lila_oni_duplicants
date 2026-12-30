@@ -15,17 +15,38 @@ test('11 unique identities, each with a readable transparent icon', async () => 
     assert.ok(m.hasAlpha && m.width === 256 && m.height === 256);
   }
 });
+test('detached wings and tails reproduce each pose without duplicating the art on clothes', () => {
+  const { outfit, attachment } = require('../art/outfits.cjs');
+  for (let i = 0; i < 11; i++) {
+    for (const f of [0, 2, 10, 20, 24]) {
+      for (const [part, kind, present] of [
+        ['belt', 'tail', [0, 2, 3, 4].includes(i)],
+        ['torso', 'wings', i === 0],
+      ]) {
+        const extra = attachment(i, kind, f);
+        assert.equal(Boolean(extra), present, i + '/' + kind);
+        const clothes = outfit(i, part, f, { attachments: false });
+        if (present) assert.ok(!clothes.includes(extra));
+        assert.equal(extra + clothes, outfit(i, part, f));
+      }
+    }
+  }
+});
+
 test('U60 build symbols, frame indices and atlas bounds', async () => {
   const b = fs.readFileSync(dir + '_build.bytes');
   assert.equal(b.toString('ascii', 0, 4), 'BILD');
   assert.equal(b.readInt32LE(4), 10);
-  assert.equal(b.readInt32LE(8), 212);
-  assert.equal(b.readInt32LE(12), 3315);
+  assert.equal(b.readInt32LE(8), 228);
+  assert.equal(b.readInt32LE(12), 3364);
   const expected = new Map();
   for (let i = 0; i < 11; i++) {
     for (const [part, n] of Object.entries({
       ...(i ? {} : { hand_paint: 48, arm_lower: 3, arm_upper: 8 }),
+      ...(i === 0 ? { wings: 1 } : {}),
+      ...([0, 2, 3, 4].includes(i) ? { tail: 1 } : {}),
       headshape: 4,
+      helmet: 4,
       resting: 4,
       cheek: 2,
       mouth: 55,
@@ -49,7 +70,7 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
     }
   }
   let p = 20 + b.readInt32LE(16);
-  for (let j = 0; j < 212; j++) {
+  for (let j = 0; j < 228; j++) {
     const key = b.readInt32LE(p),
       n = b.readInt32LE(p + 16);
     assert.equal(n, expected.get(key));
@@ -318,12 +339,12 @@ test('packed head layers retain every painted pixel at the correct pivot', async
     .toBuffer({ resolveWithObject: true });
   const art = new Map();
   for (let i = 0; i < 11; i++)
-    for (let part of ['eyes', 'blink', 'mouth', 'profile_mouth', 'headshape', 'hair', 'hat_hair', 'resting', 'cheek'])
+    for (let part of ['eyes', 'blink', 'mouth', 'profile_mouth', 'headshape', 'hair', 'hat_hair', 'resting', 'helmet', 'cheek'])
       art.set(hash(part + '_' + (i + 817100)), part);
   const { density } = require('./poses.cjs');
   const { svg, at } = require('../art/costumes.cjs');
   const { sockets, head } = require('../art/faces.cjs');
-  const { hair, locks, raisedFringe } = require('../art/hair.cjs');
+  const { hair, locks, raisedFringe, backLocks } = require('../art/hair.cjs');
   let p = 20 + b.readInt32LE(16),
     checked = 0;
   const boundsSeen = new Set();
@@ -365,7 +386,7 @@ test('packed head layers retain every painted pixel at the correct pivot', async
             ? [i === 46 ? -6.4 : -4, i === 46 ? 53.6 : 36, 160, 140, '-80 -70 160 140',
               i >= 46 ? sockets(character, ...eyeCorrections[i - 46]) : sockets(character, i === 28 ? 29 : 0)]
             : part === 'hair'
-              ? [0, 76, 376, 400, '-188 -124 376 400', hair(character, i)]
+              ? [0, 76, 376, 400, '-188 -124 376 400', (i === 1 ? backLocks(character) : '') + hair(character, i)]
               : [
                   6,
                   -31,

@@ -289,6 +289,10 @@ function cheek(i, f) {
   );
 }
 function glove(f) {
+  // U60 rotates the far wrist into a thumbs-up on frame 54.
+  if (f === 54)
+    return path('M-11 -14L-28 -23Q-36 -25 -35 -16L-16 -3L-17 10Q-15 19 -6 17L9 18Q21 18 17 10Q23 6 19 -1L16 -12Q12 -19 4 -17Z', skin, 3.6) +
+      line('M15 9L6 9M17 2L7 2M15 -5L7 -5', '#c78e86', 2);
   if ([0, 20, 21, 24, 45, 48, 53, 55, 62].includes(f))
     return path(
       'M-14 -18L12 -18L18 -8Q30 6 18 5L14 2L14 14Q11 22 6 14Q3 25 -3 15Q-10 20 -11 11Q-19 15 -18 6Z',
