@@ -5,7 +5,7 @@ const fs = require('node:fs'),
 const { hair, locks, raisedFringe, backLocks } = require('../art/hair.cjs');
 const { expandBuild, hash, inkBounds, frameBox } = require('./atlas.cjs');
 const { crew, svg, at } = require('../art/costumes.cjs');
-const { head, sockets, mouth, profileMouth, cheek, glove } = require('../art/faces.cjs');
+const { head, sockets, mouth, mealMouth, profileMouth, cheek, glove } = require('../art/faces.cjs');
 const { outfit, attachment } = require('../art/outfits.cjs');
 const { badge } = require('../art/equipment.cjs');
 const { bust, model } = require('../art/preview.cjs');
@@ -32,6 +32,7 @@ const poses = {
   eyes: slots.eyes.map((pose) => pose === 47 ? [-6.4, 53.6, 160, 140] : [-4, 36, 160, 140]),
   mouth: Array.from({ length: 55 }, (_, n) => (n === 17 ? [-19, 51, 48, 56] : [-6, 11, 48, 56])),
   profile_mouth: repeated(55, 15, 5.2, 48, 56),
+  meal: repeated(7, -6, 11, 48, 56),
   blink: repeated(slots.blink.length, -4, 36, 160, 104),
   hand_paint: repeated(slots.hand_paint.length, 2, 14, 58, 52),
   leg: [
@@ -76,6 +77,9 @@ const poses = {
 poses.arm_upper = poses.arm_sleeve;
 poses.arm_lower = poses.arm_lower_sleeve;
 poses.leg_skin = poses.leg;
+poses.zpin = poses.hair;
+poses.zbelt = poses.belt;
+poses.zraised = [poses.headshape[3]];
 // These pieces are rendered by the character's own animation controller.
 const shared = new Set(['equipment', 'hand_paint', 'arm_lower', 'arm_upper']);
 const views = {
@@ -83,28 +87,37 @@ const views = {
   wings: '-162 -136 324 152',
   tail: '-184 -94 368 160',
   hair: '-188 -124 376 400',
+  zpin: '-188 -124 376 400',
   hat_hair: '-188 -124 376 400',
   headshape: '-188 -92 376 364',
+  zraised: '-188 -92 376 364',
   helmet: '-188 -92 376 364',
   resting: '-188 -92 376 364',
   cheek: '-26 -21 52 42',
   eyes: '-80 -70 160 140',
   blink: '-80 -52 160 104',
   mouth: '-24 -28 48 56',
+  meal: '-24 -28 48 56',
   profile_mouth: '-24 -28 48 56',
   hand_paint: '-29 -26 58 52',
   neck: '-132 -64 264 124',
   torso: '-192 -136 384 152',
   belt: '-184 -94 368 160',
+  zbelt: '-184 -94 368 160',
   pelvis: '-140 -184 280 248',
 };
 function render(i, part, f) {
   switch (part) {
     case 'equipment':
       return badge(f);
+    case 'zbelt':
+      return outfit(i, 'belt', f, { attachments: false, reversedZ: true });
+    case 'zraised':
+      return locks(i, 3) + head(i, 3) + raisedFringe(i, true);
     case 'hair':
+    case 'zpin':
     case 'hat_hair':
-      return (f === 1 ? backLocks(i) : '') + hair(i, f, part === 'hat_hair');
+      return (f === 1 ? backLocks(i) : '') + hair(i, f, part === 'hat_hair', part === 'zpin');
     case 'wings':
     case 'tail':
       return attachment(i, part);
@@ -130,6 +143,8 @@ function render(i, part, f) {
       return sockets(i, f < 29 ? 28 : 37);
     case 'mouth':
       return mouth(i, f);
+    case 'meal':
+      return mealMouth(i, f);
     case 'profile_mouth':
       return profileMouth(i, f);
     case 'hand_paint':
@@ -148,6 +163,7 @@ async function build() {
     const code = 817100 + i;
     for (const [part, frames] of Object.entries(poses)) {
       if (i && shared.has(part)) continue;
+      if (i !== 4 && ['zpin', 'zbelt', 'zraised'].includes(part)) continue;
       if ((part === 'wings' || part === 'tail') && !attachment(i, part)) continue;
       const variants = new Map(),
         references = [];

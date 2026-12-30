@@ -31,6 +31,7 @@ namespace Lila.ReviewCapture
         private static readonly FieldInfo Frame = AccessTools.Field(typeof(KAnimControllerBase), "curAnimFrameIdx");
         private readonly KAnim.Anim original;
         private readonly int index;
+        private readonly bool flipped;
         internal readonly KBatchedAnimController controller;
 
         internal Actor(MinionIdentity identity)
@@ -38,6 +39,7 @@ namespace Lila.ReviewCapture
             controller = identity.GetComponent<KBatchedAnimController>();
             original = controller.CurrentAnim;
             index = controller.GetCurrentFrameIndex();
+            flipped = controller.FlipX;
             if (original == null || index < 0 || !controller.IsVisible())
                 throw new InvalidOperationException("All eleven characters must be visible with an active pose.");
         }
@@ -65,6 +67,7 @@ namespace Lila.ReviewCapture
         {
             if (controller == null) return;
             controller.GetBatchInstanceData().ClearOverrideTransformMatrix();
+            controller.FlipX = flipped;
             Show(original, index);
         }
     }
@@ -108,7 +111,9 @@ namespace Lila.ReviewCapture
                         if (clip.numFrames != int.Parse(fields[2]) || (uint)frame >= clip.numFrames)
                             throw new InvalidDataException("Animation has changed: " + fields[0]);
                         int absolute = clip.firstFrameIdx + frame;
-                        Place(group, clip, absolute);
+                        if (fields.Length != 3 && (fields.Length != 4 || fields[3] != "left"))
+                            throw new InvalidDataException("Expected clip, frame, length and optional left.");
+                        Place(group, clip, absolute, fields.Length == 4);
                         yield return tick;
                         yield return tick;
                         if (!Attach.InReview || !SpeedControlScreen.Instance.IsPaused) yield break;
@@ -142,7 +147,7 @@ namespace Lila.ReviewCapture
         private void OnDestroy() => ResetScene();
 
         // Center the grid on the spine. Leave extra space above the eyes for horns.
-        private void Place(KBatchGroupData group, KAnim.Anim clip, int absolute)
+        private void Place(KBatchGroupData group, KAnim.Anim clip, int absolute, bool left)
         {
             var pose = group.animFrames[absolute];
             Matrix2x3 torso = default, head = default;
@@ -155,11 +160,15 @@ namespace Lila.ReviewCapture
             float x = .52f * torso.m02 + .48f * head.m02;
             float y = .5f * (torso.m12 + head.m12) - 55;
             const float scale = .0072f;
+            // The capture matrix bypasses the controller's facing. Keep the
+            // two in sync so asymmetric art is tested on a real turn.
+            float horizontal = left ? -scale : scale;
             for (int i = 0; i < actors.Length; i++)
             {
+                actors[i].controller.FlipX = left;
                 var m = new Matrix2x3 {
-                    m00 = scale, m11 = -scale,
-                    m02 = 2 + 4 * (i % 4) - x * scale,
+                    m00 = horizontal, m11 = -scale,
+                    m02 = 2 + 4 * (i % 4) - x * horizontal,
                     m12 = 10 - 4 * (i / 4) + y * scale
                 };
                 actors[i].controller.GetBatchInstanceData().SetOverrideTransformMatrix(m);

@@ -28,6 +28,8 @@ namespace Lila.OniDuplicants
         private enum EyePose { Normal, Chew, Rest, Interrupted, Stir }
         private EyePose eyePose;
         internal readonly KAnim.Build.Symbol Eyes, Mouth, ProfileMouth, Cheek, Blink;
+        private readonly KAnim.Build.Symbol meal;
+        private readonly FacePlacement.Lettering lettering;
 
         private Chibi(int code, KBatchedAnimController controller)
         {
@@ -41,6 +43,12 @@ namespace Lila.OniDuplicants
             badges = Part("equipment", true);
             Eyes = Part("eyes");
             Mouth = Part("mouth");
+            meal = Part("meal");
+            if (code == Crew.First + 4)
+            {
+                lettering = new FacePlacement.Lettering(Part("hair"), Part("zpin"),
+                    Part("belt"), Part("zbelt"), Part("headshape"), Part("zraised"));
+            }
             ProfileMouth = Part("profile_mouth");
             Cheek = Part("cheek");
             Blink = Part("blink");
@@ -233,7 +241,7 @@ namespace Lila.OniDuplicants
             string file = anim?.animFile?.name;
             checkRaisedHead = file != null &&
                 (file.StartsWith("anim_react_morning_stretch", StringComparison.Ordinal) ||
-                 file.StartsWith("anim_eat_floor", StringComparison.Ordinal));
+                 IsEating(file));
             bool next = file != null && (file.StartsWith("anim_sleep_bed", StringComparison.Ordinal) ||
                                          file.StartsWith("anim_sleep_floor", StringComparison.Ordinal));
             if (next != resting)
@@ -249,15 +257,21 @@ namespace Lila.OniDuplicants
                 controller.StartCoroutine(EndStartle(anim));
         }
 
+        // A mess table has its own animation, including _l and _r for shared
+        // tables. Hat and salt variants reuse the same meal sockets.
+        private static bool IsEating(string file) =>
+            file.StartsWith("anim_eat_table", StringComparison.Ordinal) ||
+            file.StartsWith("anim_eat_floor", StringComparison.Ordinal) ||
+            file.StartsWith("anim_eat_swim", StringComparison.Ordinal) ||
+            file.StartsWith("anim_eat_overeat", StringComparison.Ordinal);
+
         // U60 squashes the eye socket independently in these clips. A fixed
         // counter-rotation is sufficient for walking, digging and most poses.
         private static EyePose GetEyePose(KAnim.Anim anim)
         {
             var file = anim?.animFile?.name;
             if (file == null) return EyePose.Normal;
-            if (file.StartsWith("anim_eat_floor", StringComparison.Ordinal) &&
-                (anim.name == "working_pre" || anim.name == "working_loop" || anim.name == "working_pst"))
-                return EyePose.Chew;
+            if (IsEating(file)) return EyePose.Chew;
             if (!file.StartsWith("anim_sleep_bed", StringComparison.Ordinal)) return EyePose.Normal;
             if (anim.name == "working_loop") return EyePose.Rest;
             if (anim.name == "interrupt_light") return EyePose.Stir;
@@ -343,7 +357,7 @@ namespace Lila.OniDuplicants
             KAnim.Build.Symbol eyes, KAnim.Build.Symbol blink, KAnim.Anim anim, FaceGraph graph,
             System.Collections.Generic.IList<SymbolOverrideController.SymbolEntry> layers)
         {
-            if (anim.name != "working_pre") return;
+            if (!anim.name.EndsWith("_pre", StringComparison.Ordinal)) return;
             int frame = controller.GetCurrentFrameIndex();
             var manager = KAnimBatchManager.Instance();
             var group = manager.GetBatchGroupData(controller.batchGroupID);
@@ -422,8 +436,8 @@ namespace Lila.OniDuplicants
             private static void Postfix(Accessorizer __instance) => Apply(__instance);
         }
 
-        // Only these two clips have the hair pin tilted behind the raised
-        // head. Wait for the accessory and outfit controllers to finish first.
+        // Apply the moving jaw after the base face, including frames on which
+        // conversation skips FaceGraph's normal mouth pass. Slot 0 stays live.
         [HarmonyPatch(typeof(SymbolOverrideController), nameof(SymbolOverrideController.ApplyOverrides))]
         internal static class RaisedHead
         {
@@ -432,6 +446,10 @@ namespace Lila.OniDuplicants
             {
                 if (___animController == null || !Active.TryGetValue(___animController, out var look)) return;
                 look.helmeted = false;
+                look.lettering?.Apply(___animController, __instance, ___symbolOverrides);
+                if (look.eyePose == EyePose.Chew)
+                    FacePlacement.FitMeal(___animController, __instance, look.Mouth, look.meal, look.Cheek,
+                        ___animController.GetCurrentFrameIndex());
                 // ApplyOverrides sorts by priority, so the last entry for a slot wins.
                 KAnim.Build.Symbol mask = null;
                 foreach (var entry in ___symbolOverrides)
@@ -484,9 +502,6 @@ namespace Lila.OniDuplicants
                 else if (symbol_name_in_shape_file == FacePlacement.MouthSlot)
                 {
                     variation_symbol = should_use_sideways_symbol ? look.ProfileMouth : look.Mouth;
-                    if (look.eyePose == EyePose.Chew)
-                        FacePlacement.FitMeal(controller, look.swaps, look.Mouth, look.Cheek,
-                            controller.GetCurrentFrameIndex());
                 }
             }
         }

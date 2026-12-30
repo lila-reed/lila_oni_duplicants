@@ -14,6 +14,10 @@ const cheekSlot = hash('snapto_cheek');
 const hairSlot = hash('snapto_hair');
 const rearHairSlot = hash('snapto_hair_always');
 // Names and durations observed in the U60 test colony, including transitions.
+const table = {
+  working_pre: 43, working_loop: 28, working_pst: 27, hat_pre: 69, hat_pst: 51,
+  salt_pre: 124, salt_loop: 28, salt_pst: 27, salt_hat_pre: 155, salt_hat_loop: 28, salt_hat_pst: 51,
+};
 const clips = {
   anim_idles_default: { idle_default: 41, ladder_idle: 40 },
   anim_loco_walk: { floor_floor_1_0_pre: 6, floor_floor_1_0_loop: 36 },
@@ -60,7 +64,11 @@ const clips = {
     ladder_dig_diag_dn_pst: 11,
   },
   anim_interacts_outhouse: { working_pre: 37, working_loop: 90, working_pst: 78 },
-  anim_eat_floor: { working_pre: 50, working_loop: 28, working_pst: 35 },
+  anim_eat_floor: { working_pre: 50, working_loop: 28, working_pst: 35, hat_pre: 73, hat_pst: 43 },
+  anim_eat_table: table,
+  anim_eat_table_l: table,
+  anim_eat_table_r: table,
+  anim_eat_swim: { working_pre: 37, working_loop: 37, working_pst: 37 },
   anim_sleep_bed: { working_pre: 22, working_loop: 56, interrupt_light: 54, interrupt: 197, working_pst: 22 },
   anim_react_morning_stretch: { react: 190 },
   anim_clapcheer: { clapcheer_pre: 12, clapcheer_loop: 41, clapcheer_pst: 9 },
@@ -100,8 +108,8 @@ function findAnim(archive, name) {
 
 function angleFor(file, name, f, eye, socket, head) {
   let id;
-  if (file === 'anim_eat_floor' && eye === 8) id = 0;
-  const biting = file === 'anim_eat_floor' && name === 'working_pre' && eye === 0;
+  if (file.startsWith('anim_eat_') && eye === 8) id = 0;
+  const biting = file.startsWith('anim_eat_') && name.endsWith('_pre') && eye === 0;
   const sleeping = file === 'anim_sleep_bed' &&
     ((name === 'working_loop' && eye === 8) || (name === 'interrupt_light' && eye === 4));
   if (sleeping || biting) {
@@ -114,7 +122,8 @@ function angleFor(file, name, f, eye, socket, head) {
     const scale = slope / Math.tan((angle * Math.PI) / 180);
     if (biting) {
       const adjust = scale >= 1.01 && scale <= 1.15;
-      assert.equal(adjust, f === 21 || f === 22, name + ' open eye transition ' + f);
+      if (file === 'anim_eat_floor' && name === 'working_pre')
+        assert.equal(adjust, f === 21 || f === 22, name + ' open eye transition ' + f);
       if (!adjust) return eyeTilt;
     } else assert.ok(scale >= 0.8 && scale <= 1.2, name + ' exceeded the eyelid adjustment range');
     socket[2] *= scale;
@@ -173,7 +182,7 @@ function checkFace(label, head, face, eye, mouth, shape, cheeks, hair) {
     assert.equal(hair, 0, label + ' raised hair layer');
     checks.raised++;
   }
-  if (!label.startsWith('anim_eat_floor/')) return;
+  if (!label.startsWith('anim_eat_')) return;
   const near = (pin, x, y, targetX, targetY, weight, dx, dy) => {
     const [a, b] = inFace(head, pin, x, y);
     // Re-evaluate the allowed residual motion after anchoring in the
@@ -187,9 +196,9 @@ function checkFace(label, head, face, eye, mouth, shape, cheeks, hair) {
     near(mouth, -19, 51, 7.5, 78, .8, .6, 2);
     checks.bite++;
   } else if (shape === 14) {
-    near(mouth, -6, 11, 7.5, 91.6, .82, 4.1, 2.8);
+    near(mouth, -6, 11, 7.5, 90, .93, 1.6, 1.3);
     near(cheeks[15], -27, 2, -26, 89, .88, 2.3, 2.7);
-    near(cheeks[16], 20, 2, 40, 89, .88, 2.8, 1.8);
+    near(cheeks[16], 20, 2, 40, 89, .88, 2.8, 1.9);
     checks.chew++;
     checks.cheeks += 2;
   } else if (shape === 11) {
@@ -265,8 +274,8 @@ const data = fs.readFileSync(path.join(root, 'OxygenNotIncluded_Data', 'sharedas
 const rows = Object.entries(clips).flatMap(([file, wanted]) => checkFile(file, wanted, findAnim(data, file)));
 console.table(rows);
 const sum = (key) => rows.reduce((n, row) => n + row[key], 0);
-assert.equal(sum('frames'), 2238);
-assert.equal(sum('binocular'), 1906);
-assert.deepEqual(checks, { profile: 193, raised: 53, bite: 21, chew: 39, cheeks: 78 });
+assert.equal(sum('frames'), 4358);
+assert.equal(sum('binocular'), 3816);
+assert.deepEqual(checks, { profile: 193, raised: 263, bite: 231, chew: 479, cheeks: 958 });
 console.log(checks);
 console.log(rows.length, 'clips,', sum('frames'), 'frames,', sum('binocular'), 'paired-eye transforms');

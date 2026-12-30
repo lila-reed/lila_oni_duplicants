@@ -70,8 +70,11 @@ function draw() {
     const crop = zoom ? 162 : 300;
     scene.save();
     scene.translate(selected === -1 ? col * 300 + 150 : 600, selected === -1 ? row * 300 : 0);
-    if (pressed('mirror')) scene.scale(-1, 1);
-    scene.drawImage(sheet, x + col * 300 + (300 - crop) / 2, y + row * 300 + (zoom ? 26 : 0),
+    // The twelfth tile contains GLM's real turn, with readable Z emblems.
+    const useTurn = pressed('mirror') && i === 4;
+    const tile = useTurn ? 11 : i;
+    if (pressed('mirror') && !useTurn) scene.scale(-1, 1);
+    scene.drawImage(sheet, x + (tile % 4) * 300 + (300 - crop) / 2, y + Math.floor(tile / 4) * 300 + (zoom ? 26 : 0),
       crop, crop, -size / 2, 0, size, size);
     scene.restore();
   });

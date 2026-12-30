@@ -49,6 +49,68 @@ namespace Lila.OniDuplicants
             }
         }
 
+        // GLM has lettering on her ribbon and belt. A turn may reflect the
+        // actor, an individual pin or both. The raised head owns its fringe.
+        internal sealed class Lettering
+        {
+            private static readonly KAnimHashedString BeltSlot = "belt";
+            private readonly KAnim.Build.Symbol hair, pin, belt, buckle, head, raised;
+
+            internal Lettering(KAnim.Build.Symbol hair, KAnim.Build.Symbol pin,
+                KAnim.Build.Symbol belt, KAnim.Build.Symbol buckle,
+                KAnim.Build.Symbol head, KAnim.Build.Symbol raised)
+            {
+                this.hair = hair;
+                this.pin = pin;
+                this.belt = belt;
+                this.buckle = buckle;
+                this.head = head;
+                this.raised = raised;
+            }
+
+            internal void Apply(KBatchedAnimController controller, SymbolOverrideController swaps,
+                System.Collections.Generic.IList<SymbolOverrideController.SymbolEntry> layers)
+            {
+                int frame = controller.GetCurrentFrameIndex();
+                var manager = KAnimBatchManager.Instance();
+                var group = manager.GetBatchGroupData(controller.batchGroupID);
+                if (frame < 0 || !group.TryGetFrame(frame, out var pose)) return;
+                bool flipped = controller.FlipX ^ controller.FlipY;
+                for (int i = 0; i < pose.numElements; ++i)
+                {
+                    var item = group.GetFrameElement(pose.firstElementIdx + i);
+                    var m = item.transform;
+                    if (flipped == (m.m00 * m.m11 < m.m10 * m.m01)) continue;
+                    if (item.symbol == HairSlot || item.symbol == RearHairSlot) Replace(item, hair, pin);
+                    else if (item.symbol == BeltSlot) Replace(item, belt, buckle);
+                    else if (item.symbol == HeadSlot && item.frame == 3) Replace(item, head, raised);
+                }
+
+                void Replace(KAnim.Anim.FrameElement item, KAnim.Build.Symbol normal, KAnim.Build.Symbol alternate)
+                {
+                    // The belt has gaps in its source frame numbers. Resolve the
+                    // actual GPU slot before looking up the matching drawing.
+                    var slot = group.GetSymbol(item.symbol);
+                    if (slot == null || item.frame < 0 || slot.frameLookup == null) return;
+                    int dst = slot.GetFrameIdx(item.frame);
+                    int offset = alternate == raised ? 0 : dst - slot.firstFrameIdx;
+                    if (dst < slot.firstFrameIdx || dst >= slot.firstFrameIdx + slot.numFrames ||
+                        (uint)offset >= alternate.numFrames) return;
+                    for (int j = layers.Count - 1; j >= 0; --j)
+                    {
+                        var layer = layers[j];
+                        if ((KAnimHashedString)layer.targetSymbol != item.symbol) continue;
+                        if (layer.sourceSymbol != normal) return;
+                        int atlas = swaps.GetAtlasIdx(alternate.build.GetTexture(0));
+                        if (atlas < 0) return;
+                        var data = manager.GetBatchGroupData(alternate.build.batchTag);
+                        controller.SetSymbolOverrides(dst, 1, atlas, data, alternate.firstFrameIdx + offset, 1);
+                        return;
+                    }
+                }
+            }
+        }
+
         internal static bool InProfile(KBatchGroupData group, int frame)
         {
             if (frame < 0 || !group.TryGetFrame(frame, out var pose)) return false;
@@ -60,10 +122,26 @@ namespace Lila.OniDuplicants
             return false;
         }
 
-        internal static void FitMeal(KBatchedAnimController controller, SymbolOverrideController swaps,
-            KAnim.Build.Symbol mouth, KAnim.Build.Symbol cheek, int frame)
+        // Two chews per 28-frame loop. At 6 and 20 the jaw is compressed.
+        // The last shape flows into either the next loop or the swallow.
+        private static readonly byte[] Chew = { 3, 3, 2, 2, 1, 0, 0, 0, 1, 1, 2, 2, 3, 3 };
+
+        private static int MealPose(KAnim.Anim clip, int local)
         {
-            if (frame < 0) return;
+            // The table prelude is shorter than the floor bite. Work back
+            // from its end so that hat/salt variants release at the same time.
+            if (clip.name.EndsWith("_pre", StringComparison.Ordinal))
+                return clip.numFrames - local > 3 ? 5 : 4;
+            if (clip.name.EndsWith("_pst", StringComparison.Ordinal))
+                return local < 2 ? 2 : local < 4 ? 1 : 0;
+            return Chew[local % Chew.Length];
+        }
+
+        internal static void FitMeal(KBatchedAnimController controller, SymbolOverrideController swaps,
+            KAnim.Build.Symbol mouth, KAnim.Build.Symbol meal, KAnim.Build.Symbol cheek, int frame)
+        {
+            var clip = controller.CurrentAnim;
+            if (frame < 0 || clip == null || frame < clip.firstFrameIdx) return;
             var manager = KAnimBatchManager.Instance();
             var group = manager.GetBatchGroupData(controller.batchGroupID);
             if (!group.TryGetFrame(frame, out var pose)) return;
@@ -116,10 +194,11 @@ namespace Lila.OniDuplicants
             if (shape == 17 && face == 3)
                 Anchor(lips, destination, source, -19, 51, 7.5f, 78, .8f);
             else if (shape == 11 && face == 0)
-                Anchor(lips, destination, source, -6, 11, 7.5f, 91.6f, .8f);
+                Anchor(lips, destination, meal.firstFrameIdx + 6, -6, 11, 7.5f, 91.6f, .8f);
             else if (shape == 14 && face == 0)
             {
-                Anchor(lips, destination, source, -6, 11, 7.5f, 91.6f, .82f);
+                int drawing = MealPose(clip, frame - clip.firstFrameIdx);
+                Anchor(lips, destination, meal.firstFrameIdx + drawing, -6, 11, 7.5f, 90, .93f);
                 var cheeks = group.GetSymbol(CheekSlot);
                 if (cheeks == null || cheeks.numFrames != 2) return;
                 // The original cheek symbols are numbered 15 and 16 but

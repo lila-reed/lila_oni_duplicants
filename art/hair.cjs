@@ -243,7 +243,9 @@ function locks(i, pose = 0) {
       stroke('M-58 42Q-50 90 -84 128', hairline, 2.6);
     out += side ? at(-18, 0, 1, sweep) : pair(sweep);
   }
-  if (i === 10) out += side ? at(4, 0, 1, main) : mirror(main);
+  // Doubao's tie and ponytail stay behind her in local space. ONI
+  // mirrors the entire dupe when she turns, just as it does for tails.
+  if (i === 10) out += side ? at(4, 0, 1, main) : main;
   else if (side) out += at(1, 7, 0.94, main, 2);
   else out += main + at(-5, 0, i === 5 ? 1 : 0.97, mirror(main));
   if (side && i !== 10 && i !== 8) out = at(-26, 0, 0.79, main) + out;
@@ -409,7 +411,7 @@ const qwenBadge = pair(path('M-23 2L-16 -4L-14 7Z', gold, 1.6)) +
   oval(0, 0, 18, 18, '#ffce72', 2.4) + oval(0, 0, 14.6, 14.6, '#4053ac', 1.4) +
   Array.from({ length: 3 }, (_, k) => at(0, 0, 1,
     path('M-7 -5Q-9 -8 -6 -11L-4 -12L0 -10L6 -10Q9 -7 6 -5L1 -5L-4 -3Z', cream, 0), k * 120)).join('');
-function ornament(i, back, side) {
+function ornament(i, back, side, reversedZ) {
   const horn =
     path('M-57 -22C-77 -20 -100 -32 -103 -51C-105 -76 -67 -76 -82 -110Q-45 -87 -64 -67Q-43 -54 -46 -41Z', '#f2e6ff', 3.1) +
     path('M-95 -65L-102 -69L-101 -60L-110 -58L-103 -49L-110 -45L-98 -39L-98 -31L-90 -33', '#f5f1ff', 2.1) +
@@ -503,7 +505,9 @@ function ornament(i, back, side) {
             bow('#4e425c') +
             bells +
             path('M-14 -18H12V9H-14Z', black, 3) +
-            stroke('M-8 -13H5L-7 3H6', cream, 2.5),
+            // pin() also mirrors the rear ornament. Only counter-flip the
+            // letter, leaving the ribbon, angle and clasp on the same side.
+            stroke(back !== reversedZ ? 'M6 -13H-7L5 3H-8' : 'M-8 -13H5L-7 3H6', cream, 3),
           -12,
         )
       );
@@ -570,7 +574,7 @@ function ornament(i, back, side) {
         -21,
       );
     case 10:
-      return pin(87, -24, 1.03, ring, -22);
+      return pin(back || side ? 87 : -87, -24, 1.03, ring, -22);
   }
 }
 // Locks crossing the hairline have separate paths from the crown. The
@@ -644,23 +648,23 @@ function front(i) {
   ][i];
   const { eye, chin, half, sx, sy, y } = proportions(i);
   const middle = 4.5 / sx;
-  const lock = (offset, level) => {
+  const lock = (offset, level, tucked = false) => {
     const u = middle - upper / sx + offset, v = middle - lower / sx;
     const eyeY = (eye - y) / sy, gap = (chin - eye) / sy;
     const t = eyeY + gap * .405 + level, b = eyeY + gap * .564 - level * .46;
     const edge = middle - (half + 22.6) / sx;
     const shape =
-      'M-98 -1C-108 52 -96 82 -78 99L-80 88' +
+      (tucked ? 'M-63 -18C-87 -5 -96 62 -73 94L-75 83' : 'M-98 -1C-108 52 -96 82 -78 99L-80 88') +
       `Q-69 ${b + 13} ${v} ${b}` +
       `Q${v - 12} ${b - 1} ${u - 16} ${t - 3}` +
       `Q${u - 10} ${t + 3} ${u} ${t}` +
       `C${u - 13} ${t - 2} ${edge - 1} ${eyeY + 4} ${edge} ${eyeY - 5}` +
       `Q${edge - 9} 32 -70 8`;
     return path(shape, fill, 1.95).replace('stroke-width=', 'stroke="' + contour + '" stroke-width=') +
-      stroke(`M-85 16Q-93 ${t - 8} -67 ${b + 1}`, hairline, 1.45);
+      stroke(`M${tucked ? -74 : -85} 16Q${tucked ? -80 : -93} ${t - 8} -67 ${b + 1}`, hairline, 1.45);
   };
   const left = lock(0, 0);
-  const right = at(middle * 2, 0, 1, mirror(lock(-1, -1.5)));
+  const right = at(middle * 2, 0, 1, mirror(lock(-1, -1.5, i === 10)));
   let ends = '';
   const temple = {
     0: 'M-72 49C-111 94 -35 122 -67 145Q-40 140 -45 119Q-52 100 -68 91Q-78 76 -72 49Z',
@@ -717,8 +721,8 @@ function front(i) {
 
 // Keep one complete crown and its ornaments pinned to the raised face.
 // The rear lengths are drawn separately, just as in the front pose.
-function raisedFringe(i) {
-  return at(0, -9, 1, stretch(1, .91, hair(i, 0)));
+function raisedFringe(i, reversedZ = false) {
+  return at(0, -9, 1, stretch(1, .91, hair(i, 0, false, reversedZ)));
 }
 // Retain the crown silhouette in all three views. The broad wave, narrow
 // tuft and loose curl each have a different point of attachment.
@@ -735,7 +739,7 @@ function tuft(i) {
   if (i === 3 || i === 10) out += stroke(i === 3 ? 'M-7 -70Q4 -92 23 -92' : 'M-14 -86Q-9 -101 10 -98', '#8beaff', 3.3);
   return out;
 }
-function hair(i, pose, hat = false) {
+function hair(i, pose, hat = false, reversedZ = false) {
   const { sx, sy, y } = proportions(i);
   const back = pose === 1,
     side = pose >= 2;
@@ -835,7 +839,7 @@ function hair(i, pose, hat = false) {
     out += at(-4, 128, 1.12, path('M-64 -12Q-44 7 -15 6L-36 21Q-69 16 -64 -12Z', '#c92636', 2.6));
   if (!hat) {
     out += tuft(i);
-    out += ornament(i, back, side);
+    out += ornament(i, back, side, reversedZ);
   }
   return defs(i, false) + at(3, y, 1, stretch(sx, sy, out));
 }

@@ -94,19 +94,21 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
   const b = fs.readFileSync(dir + '_build.bytes');
   assert.equal(b.toString('ascii', 0, 4), 'BILD');
   assert.equal(b.readInt32LE(4), 10);
-  assert.equal(b.readInt32LE(8), 229);
-  assert.equal(b.readInt32LE(12), 3367);
+  assert.equal(b.readInt32LE(8), 243);
+  assert.equal(b.readInt32LE(12), 3462);
   const expected = new Map();
   for (let i = 0; i < 11; i++) {
     for (const [part, n] of Object.entries({
       ...(i ? {} : { hand_paint: 48, arm_lower: 3, arm_upper: 8, equipment: 3 }),
       ...(i === 0 ? { wings: 1 } : {}),
+      ...(i === 4 ? { zpin: 3, zbelt: 14, zraised: 1 } : {}),
       ...([0, 2, 3, 4].includes(i) ? { tail: 1 } : {}),
       headshape: 4,
       helmet: 4,
       resting: 4,
       cheek: 2,
       mouth: 55,
+      meal: 7,
       profile_mouth: 55,
       blink: 46,
       eyes: 53,
@@ -127,7 +129,7 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
     }
   }
   let p = 20 + b.readInt32LE(16);
-  for (let j = 0; j < 229; j++) {
+  for (let j = 0; j < 243; j++) {
     const key = b.readInt32LE(p),
       n = b.readInt32LE(p + 16);
     assert.equal(n, expected.get(key));
@@ -162,6 +164,21 @@ test('U60 side-eye, hand, back and torso slots stay in order', () => {
   assert.equal(poseNumber('torso', 11), 22);
   assert.equal(poseNumber('belt', 10), 22);
   assert.deepEqual(slots.belt, slots.pelvis);
+});
+test('each dupe has seven meal poses and GLM can turn both emblems independently', () => {
+  const { mealMouth } = require('../art/faces.cjs');
+  const { hair, raisedFringe } = require('../art/hair.cjs');
+  const { outfit } = require('../art/outfits.cjs');
+  for (let i = 0; i < 11; i++) {
+    const poses = Array.from({ length: 7 }, (_, pose) => mealMouth(i, pose));
+    assert.equal(new Set(poses).size, 7);
+    assert.doesNotMatch(poses[0], /#f3958e/);
+    for (const p of [1, 2, 3, 4, 6]) assert.match(poses[p], /#f3958e/);
+    const differs = i === 4;
+    assert.equal(hair(i, 0) !== hair(i, 0, false, true), differs);
+    assert.equal(raisedFringe(i) !== raisedFringe(i, true), differs);
+    assert.equal(outfit(i, 'belt', 0) !== outfit(i, 'belt', 0, { reversedZ: true }), differs);
+  }
 });
 test('11 distinct neutral faces, profile views and closed-eye poses', async () => {
   const { svg, at } = require('../art/costumes.cjs');

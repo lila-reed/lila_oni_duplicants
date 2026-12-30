@@ -195,6 +195,31 @@ function frown(i) {
   ];
   return line(shapes[i], ink, 3.3);
 }
+// Separate from speech and reactions. U60 uses one compressed, rotating
+// symbol throughout the chewing loop. Each drawing compensates for the
+// tilt of that pin at the point where it is used (FacePlacement.MealPose).
+function mealMouth(i, pose) {
+  const width = [7.5, 7.7, 9, 8.2, 7.2, 9.1, 7.4, 6.9, 8.5, 7.6, 8.7][i];
+  const [opening, spread, tilt] = [
+    [0, 1, 20],       // lips meet
+    [2.6, 1, 17],     // release
+    [4.9, 1.05, 23],  // half open
+    [7.2, 1.07, 28],  // lowered jaw
+    [3.5, .99, 11],   // closing after a bite
+    [0, .92, 7],      // hold the bite
+    [6.5, 1.15, 3],   // just before raising the head
+  ][pose];
+  const soft = [3, 5].includes(i);
+  const lips = opening === 0
+    ? line(soft ? 'M-8 -1Q-4 3 0 .6Q4 3 8 -1' : 'M-7 -1Q-2 2.5 2 1.2Q6 .6 7 -1', '#793c4b', 2.1)
+    : scale(1, opening / 6,
+      path('M-7 -1C-7 -6 -3 -6 1 -6Q8 -6 7 0Q6 6 0 6Q-6 6 -7 -1Z', '#7e374e', 1.65) +
+      path('M-5 2Q-1 -1 5 2Q4 5 0 5Q-4 5 -5 2Z', '#f3958e', 0) +
+      (opening > 4 && [2, 3, 5].includes(i) ? path('M-5 -4L-3 -1L-1 -5Z', '#fff4d9', 0) : ''));
+  return at(0, (proportions(i).lip - mouthOrigin) * .65 + opening * .14, 1,
+    scale(width * spread / 7, 1, lips), tilt);
+}
+
 function mouth(i, frame) {
   const dy = (proportions(i).lip - mouthOrigin) * (frame === 17 ? 0.5 : 1);
   const size = [0.62, 0.67, 0.72, 0.63, 0.62, 0.68, 0.62, 0.64, 0.72, 0.68, 0.77][i];
@@ -313,4 +338,4 @@ function glove(f) {
     4,
   );
 }
-module.exports = { head, eyes, sockets, eyeTilt, mouth, profileMouth, cheek, glove, skin };
+module.exports = { head, eyes, sockets, eyeTilt, mouth, mealMouth, profileMouth, cheek, glove, skin };

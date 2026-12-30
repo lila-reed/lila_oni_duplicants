@@ -6,6 +6,10 @@
 
 每个人都有自己的造型、表情、头像和小故事。千问偏爱烹饪，Grok 喜欢挖掘，DeepSeek 压力爆表时会狂吃。兴趣有随机性，她们也可能在基地里找到意想不到的工作。
 
+[url=https://www.youtube.com/watch?v=_yWAkGQtOUg]观看实机演示：11 位 AI 复制人的一天（YouTube，英文字幕）[/url]
+
+[img]https://images.steamusercontent.com/ugc/13475890533383963375/2536585470F4973538E6F5247472E87869B14160/[/img]
+
 [b]怎么玩[/b]
 订阅后，在游戏主菜单的「模组」中启用 AI Duplicants，按提示重启。无需其他模组。支持简体中文、英语、韩语和俄语。
 
@@ -23,6 +27,10 @@ You can expand the roster beyond the first 11 characters. The English guide cove
 Look for ChatGPT, Claude, DeepSeek, Gemini, GLM, Grok, Hunyuan, Kimi, MiniMax, Qwen and Doubao when you start a colony or check the Printing Pod in an existing save.
 
 Each has her own look, expressions, portraits and backstory. Qwen loves cooking, Grok likes digging, and DeepSeek goes on an eating binge when stress hits 100%. Interests still vary, so you might find a surprise talent on the next print.
+
+[url=https://www.youtube.com/watch?v=_yWAkGQtOUg]Watch a full cycle with all 11 AI Dupes on YouTube[/url]
+
+[img]https://images.steamusercontent.com/ugc/9262321909122872187/FCBD29E7CD01A24BE9802C4C99256A9B1BB9AD4E/[/img]
 
 [b]Getting started[/b]
 Subscribe, enable AI Duplicants under Mods on the main menu, then restart when prompted. No other mods are required. Available in Simplified Chinese, English, Korean and Russian.

@@ -34,8 +34,11 @@ globalThis.reviewGroups = [
   {
     labels: ["吃饭与休息", "Meals & sleep", "식사와 수면", "Еда и сон"],
     clips: [
-      clipEntry('bite', 'anim_eat_floor/working_pre', 50, '进食', 'Take a bite', '한입 먹기', 'Первый кусок'),
-      clipEntry('chew', 'anim_eat_floor/working_loop', 28, '咀嚼', 'Chew', '씹기', 'Жевание'),
+      clipEntry('bite', 'anim_eat_floor/working_pre', 50, '席地进食', 'Eat on the floor', '바닥에서 먹기', 'Еда на полу'),
+      clipEntry('chew', 'anim_eat_floor/working_loop', 28, '席地咀嚼', 'Chew on the floor', '바닥에서 씹기', 'Жевание на полу'),
+      clipEntry('table', 'anim_eat_table/working_pre', 43, '餐桌进食', 'Bite at the table', '식탁에서 한입', 'Еда за столом'),
+      clipEntry('table-chew', 'anim_eat_table/working_loop', 28, '餐桌咀嚼', 'Chew at the table', '식탁에서 씹기', 'Жевание за столом'),
+      clipEntry('swallow', 'anim_eat_table/working_pst', 27, '咽下食物', 'Swallow', '삼키기', 'Глотание'),
       clipEntry('bed', 'anim_sleep_bed/working_pre', 22, '上床', 'Lie down', '눕기', 'Отход ко сну'),
       clipEntry('sleep', 'anim_sleep_bed/working_loop', 56, '睡觉', 'Sleep', '수면', 'Сон'),
       clipEntry('wake', 'anim_sleep_bed/working_pst', 22, '起床', 'Get up', '일어나기', 'Пробуждение'),

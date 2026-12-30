@@ -4,6 +4,8 @@
 
 Eleven AI-inspired Duplicants can join your colony at game start or through the Printing Pod. They use the game's movement and work animations, with their own faces, expressions, hair and clothes. Wings and tails move independently. Tested on the Windows Steam edition of *Oxygen Not Included*, U60 build 766861.
 
+**Watch the crew in action**　[YouTube (English)](https://youtu.be/_yWAkGQtOUg) · [Bilibili (Chinese)](https://www.bilibili.com/video/BV1qX21ztEHF)
+
 [Meet the crew](../../art/lineup.png) · [Animation viewer](../../review/index.html) · [Stories and fan references in Chinese](../../stories.md) · [Test log in Chinese](../../testing.md)
 
 ## Install and play
@@ -102,6 +104,8 @@ The cover uses the current standing poses. Run `npm run preview` to regenerate `
 ## Review and refresh animation samples
 
 Open [review/index.html](../../review/index.html) in a browser from a local checkout. Keep the whole `review` directory together. Select someone, pin a frame, change clips and drag the gold divider. Each clip shows twelve samples from a paused game, with zero-based source frame numbers. Refresh samples after art changes. The viewer isolates the characters and cannot verify pathfinding, completed chores or occlusion by machines.
+
+Check both the floor and table animations. Watch how the mouth moves after the first bite. Mirror shows a separate in-game capture for GLM so you can check the Z on her ribbon and belt. It flips the image for everyone else.
 
 To record new samples, set `ONI_GAME_DIR`, install the new mod build and compile the optional recorder separately.
 

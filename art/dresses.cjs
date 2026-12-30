@@ -88,7 +88,7 @@ function starCat(back) {
     path('M-27 -47L0 -34L27 -47L12 -22H-12Z','#503d91',2.8) + shine(0,-34,.34) + gem(0,-15,'#af5cf7',.55));
 }
 
-function midnight(back) {
+function midnight(back, reversedZ) {
   let out = frill(6, 86, 41, 17, '#564963') +
     path('M-35 -57Q-65 -14 -98 17Q0 65 98 17Q62 -12 35 -57Z','#232034',3.6) +
     pair(path('M-23 -45L-78 21L-61 26L-15 -27Z','#483e55',2.4) + line('M-87 17L-31 -39','#968cb0',2));
@@ -99,7 +99,7 @@ function midnight(back) {
     path('M31 -52L58 -18L40 -9L20 -26Z','#dedcee',2.2);
   out += sash('#272236','#c5c3d6');
   return out + (back ? at(0,-46,.87,bow(snow)) :
-    at(7,-47,1,path('M-11 -10H11V10H-11Z',ink,2.6)+line('M-5 -5H5L-5 5H5',snow,2)));
+    at(7,-47,1,path('M-11 -10H11V10H-11Z',ink,2.6)+line(reversedZ ? 'M5 -5H-5L5 5H-5' : 'M-5 -5H5L-5 5H5',snow,2.3)));
 }
 
 function empress(back) {
@@ -224,8 +224,8 @@ function streamer(back) {
 }
 
 const cuts = [whiteDragon, amber, whale, starCat, midnight, empress, scarf, music, plaid, constellation, streamer];
-function skirt(i, back) {
+function skirt(i, back, reversedZ = false) {
   // The standing hip pin slopes down about nine degrees at rest.
-  return '<g transform="skewY(' + (back ? 0 : -3) + ')">' + cuts[i](back) + '</g>';
+  return '<g transform="skewY(' + (back ? 0 : -3) + ')">' + cuts[i](back, reversedZ) + '</g>';
 }
 module.exports = { skirt };

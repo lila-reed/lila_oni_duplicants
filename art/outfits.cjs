@@ -48,9 +48,9 @@ function tailDrawing(i) {
   return '';
 }
 
-function drape(i, pose, attachments) {
+function drape(i, pose, attachments, reversedZ) {
   const back = isRear(pose), folded = isFolded(pose);
-  const cloth = skirt(i, back);
+  const cloth = skirt(i, back, reversedZ);
   const plume = attachments ? attachment(i, 'tail', pose) : '';
   // Back poses lift the knees. Fold the hem toward the waist so that the
   // leading boot and the bent leg can still be read on a ladder. Index 2
@@ -192,7 +192,7 @@ function neckline(i, back) {
 
 function outfit(i, kind, f, options = {}) {
   const [c, t, l] = palette(i);
-  if (kind === 'belt') return drape(i, f, options.attachments !== false);
+  if (kind === 'belt') return drape(i, f, options.attachments !== false, options.reversedZ);
   if (kind === 'pelvis' && i === 10) return path('M-31 -24Q0 -16 31 -24L33 -6Q22 3 0 -1Q-24 3 -33 -6Z','#a7abe8',2.1);
   if (kind === 'pelvis') return mantle(i, f) + path('M-31 -18L31 -18L32 10Q0 22 -32 10Z', i === 3 ? navy : c, 3);
   if (kind === 'neck') return neckline(i, f === 1);

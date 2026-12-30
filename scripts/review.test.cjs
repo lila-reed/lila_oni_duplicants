@@ -55,7 +55,7 @@ test('the offline viewer has one complete sheet per clip and no orphan sheets', 
     const file = 'review/frames/' + sheet + '.webp';
     const meta = await sharp(file).metadata();
     assert.deepEqual([meta.width, meta.height], [3600, 3600], sheet);
-    // Twelve poses, each arranged as 4 × 3 tiles. The last tile is intentionally blank.
+    // Eleven characters and GLM's second facing fill all twelve tiles.
     const image = await sharp(file).resize(192, 192).removeAlpha().raw().toBuffer();
     for (let frame = 0; frame < 12; frame++) {
       for (let actor = 0; actor < 12; actor++) {
@@ -68,7 +68,7 @@ test('the offline viewer has one complete sheet per clip and no orphan sheets', 
             if (Math.abs(image[at] - image[0]) > 18) contrast++;
           }
         }
-        assert.equal(contrast > 8, actor < 11, [sheet, frame, actor].join('/'));
+        assert.ok(contrast > 8, [sheet, frame, actor].join('/'));
       }
     }
   }

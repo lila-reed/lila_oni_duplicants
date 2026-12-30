@@ -6,6 +6,8 @@
 
 Meet eleven AI-inspired Duplicants at colony selection or the Printing Pod. You can add more characters in the source.
 
+[实机演示 · 哔哩哔哩（中文）](https://www.bilibili.com/video/BV1qX21ztEHF) · [Gameplay · YouTube (English)](https://youtu.be/_yWAkGQtOUg)
+
 **安装、打包与上传 · Installation, packaging and Workshop publishing**
 
 [简体中文](docs/zh/README.md) · [English](docs/en/README.md) · [한국어](docs/ko/README.md) · [Русский](docs/ru/README.md)

@@ -10,8 +10,9 @@ const clips = globalThis.reviewClips;
 const root = path.join(process.env.LOCALAPPDATA, 'Lila.OniDuplicants', 'review');
 const request = path.join(root, 'request.txt');
 const complete = path.join(root, 'complete.txt');
-const plan = clips.flatMap(({ clip, length, samples }) =>
+const forward = clips.flatMap(({ clip, length, samples }) =>
   samples.map(i => [clip, i, length].join(' ')));
+const plan = forward.concat(forward.map(line => line + ' left'));
 
 function requestCapture() {
   fs.mkdirSync(root, { recursive: true });
@@ -33,12 +34,17 @@ async function packSheets() {
   for (const { sheet, samples } of clips) {
     const tiles = [];
     for (let j = 0; j < samples.length; j++) {
-      const file = path.join(root, String(index++).padStart(4, '0') + '.png');
-      const photo = sharp(file);
+      const photoAt = i => sharp(path.join(root, String(i).padStart(4, '0') + '.png'));
+      const photo = photoAt(index);
       const meta = await photo.metadata();
       assert.equal(meta.width, 1600);
       assert.equal(meta.height, 1200);
-      const input = await photo.resize(width).png().toBuffer();
+      // Use the spare twelfth tile for GLM facing left. Mirroring a bitmap
+      // would reverse her lettering even though the in-game sprite is correct.
+      const left = await photoAt(index + forward.length)
+        .extract({ left: 0, top: 400, width: 400, height: 400 }).resize(300).png().toBuffer();
+      const input = await photo.resize(width).composite([{ input: left, left: 900, top: 600 }]).png().toBuffer();
+      index++;
       tiles.push({ input, left: (j % 3) * width, top: Math.floor(j / 3) * height });
     }
     const canvas = sharp({ create: { width: width * 3, height: height * 4, channels: 3, background: '#49445d' } });

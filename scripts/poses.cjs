@@ -20,6 +20,7 @@ const eyeCorrections = [
 const slots = {
   torso: [0, 1, 2, 3, 4, 5, 10, 11, 12, 20, 21, 22, 23, 24, 26],
   belt: clothes,
+  zbelt: clothes,
   pelvis: clothes,
   hand_paint: [...seq(0, 3), ...seq(10, 16), ...seq(20, 24), ...seq(30, 37), ...seq(40, 63)],
   eyes: [...eyes, ...seq(47, 46 + eyeCorrections.length)],
@@ -32,13 +33,17 @@ const density = {
   eyes: 1.95,
   blink: 1.95,
   mouth: 1.85,
+  meal: 2.5,
   profile_mouth: 1.85,
   belt: 1.05,
+  zbelt: 1.05,
   torso: 1,
   neck: 1,
   resting: 0.84,
   headshape: 1.07,
+  zraised: 1.07,
   hair: 1.18,
+  zpin: 1.18,
   hat_hair: 0.84,
 };
 module.exports = { slots, poseNumber, density, eyeCorrections };
