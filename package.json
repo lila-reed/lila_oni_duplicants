@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "art": "node scripts/make_art.cjs",
+    "preview": "node scripts/workshop_preview.cjs",
     "check:motion": "node scripts/check_motion.cjs",
     "test": "node --test scripts/*.test.cjs",
     "review:request": "node scripts/review/sheets.cjs request",

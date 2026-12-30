@@ -194,7 +194,7 @@ async function build() {
   const board =
     '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200"><g fill="#29213b" font-family="Microsoft YaHei" font-weight="bold" font-size="25" text-anchor="middle">' +
     labels +
-    '<text x="1050" y="985" font-size="47">LILA</text><text x="1050" y="1028" font-size="22">AI DUPLICANTS</text></g></svg>';
+    '<text x="1050" y="985" font-size="58">AI</text><text x="1050" y="1028" font-size="28">DUPLICANTS</text></g></svg>';
   await sharp(Buffer.from(board))
     .flatten({ background: '#fff5e4' })
     .composite(cards)

@@ -21,8 +21,24 @@ test('all four guides link to local files with the correct case and document the
     if (!guides.includes(file)) continue;
     assert.ok(root.includes('(' + file + ')'));
     for (const cmd of ['npm ci', 'npm run art', 'npm test', 'npm run check:motion', './build.ps1 -Install',
-      'npm run review:request', 'npm run review:pack']) assert.ok(body.includes(cmd), file + ' missing ' + cmd);
+      'npm run review:request', 'npm run review:pack', 'npm run preview', 'Update Data', 'Update Preview Image',
+      'Update Details', 'Publish!']) assert.ok(body.includes(cmd), file + ' missing ' + cmd);
   }
+});
+
+test('Workshop materials and player guides use the mod title and credit the artist', async () => {
+  const manifest = fs.readFileSync('mod.yaml', 'utf8');
+  const title = manifest.match(/^title: "(.+)"\r?$/m)[1];
+  assert.match(manifest, /^staticID: "Lila\.OniDuplicants"\r?$/m);
+  const guides = ['README.md', ...['zh', 'en', 'ko', 'ru'].map(l => 'docs/' + l + '/README.md')];
+  for (const file of [...guides, 'workshop/description.txt']) {
+    const body = fs.readFileSync(file, 'utf8');
+    for (const text of [title, 'ZipZipPipe', 'https://space.bilibili.com/4168597'])
+      assert.ok(body.includes(text), file + ' missing ' + text);
+  }
+  const cover = await sharp('workshop/preview.png').metadata();
+  assert.equal(cover.width, cover.height);
+  assert.ok(cover.width >= 512 && fs.statSync('workshop/preview.png').size < 1024 * 1024);
 });
 
 test('the offline viewer has one complete sheet per clip and no orphan sheets', async () => {

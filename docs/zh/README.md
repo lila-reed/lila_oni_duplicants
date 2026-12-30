@@ -1,4 +1,4 @@
-# Lila ONI Duplicants · 简体中文
+# AI Duplicants · 简体中文
 
 [简体中文](../zh/README.md) · [English](../en/README.md) · [한국어](../ko/README.md) · [Русский](../ru/README.md)
 
@@ -9,14 +9,14 @@
 ## 安装与招募
 
 1. 备份存档并退出游戏。将构建好的 `Lila.OniDuplicants.zip` 解压到“文档”下的 `Klei/OxygenNotIncluded/mods/Local/Lila.OniDuplicants/`。检查 `mod.yaml` 和 `Lila.OniDuplicants.dll` 是否就在这个目录里。下载源码的玩家请先看下方的构建步骤。
-2. 在游戏的“模组”菜单启用 **Lila ONI Duplicants**，按提示重启。在新游戏中重选普通复制人，或在已有基地等候下一轮打印。
+2. 在游戏的“模组”菜单启用 **AI Duplicants**，按提示重启。在新游戏中重选普通复制人，或在已有基地等候下一轮打印。
 3. 已招募的人保留名字、特质和兴趣。用过这些角色的存档请保持本 MOD 启用。移除后读档的兼容性没有保证。
 
 本 MOD 可以单独运行。安装 Duplicant Stat Selector（DSS）时会调整预览比例，安装 Duplicant Status Bar 时会按表情组合动态头像。资料面板和床位列表也有专用头像。
 
 ## 主菜单里的设置
 
-打开 **模组 → Lila ONI Duplicants → 设置**。修改后点 **保存**。点 **恢复默认** 后也需要保存。配置保存在游戏文档目录的 `mods/config/Lila.OniDuplicants/settings.json`，同一台电脑上的存档共用。
+打开 **模组 → AI Duplicants → 设置**。修改后点 **保存**。点 **恢复默认** 后也需要保存。配置保存在游戏文档目录的 `mods/config/Lila.OniDuplicants/settings.json`，同一台电脑上的存档共用。
 
 - **新生成角色的默认名称** 每人最多 32 个字符。留空就用当前语言的默认名字。中文显示千问、豆包和混元，其他名字保留英文。
 - **防护服内保留专属服装** 保留日常造型，在头旁用蓝色气瓶、橙色火箭、黄色辐射图标分别表示气压服、喷气服和铅服。脱下时图标消失。
@@ -41,16 +41,38 @@
 | 千问 | 烹饪 | 狂吃 | 气球艺术家 |
 | 豆包 | 装饰 | 大哭 | 轻曲哼唱者 |
 
-## 从源码构建
+## 第一次打包
 
-在仓库根目录打开 PowerShell。准备 .NET SDK 和本机游戏。仓库已经包含 KAnim 和头像，只改 C# 或文案时无需重新绘图。
+只想玩的话，订阅创意工坊版本即可。自己改了代码或角色，才需要重新打包。以下步骤以 Windows 为例。
+
+1. 在 Steam 安装《缺氧》。安装 [.NET SDK](https://dotnet.microsoft.com/download)，下载时选 **SDK**。本仓库已包含动画和头像，直接打包无须另装绘图工具。
+2. 打开[源码仓库](https://github.com/lila-reed/lila_oni_duplicants)，点 **Code → Download ZIP**，把源码解压到一个新文件夹。打开能看到 `build.ps1` 和 `mod.yaml` 的那一层。
+3. 在资源管理器的地址栏输入 `powershell`，按回车。先用 `dotnet --version` 检查 SDK 是否可用，再运行下面的命令。
 
 ```powershell
 ./build.ps1
-./build.ps1 -Install
 ```
 
-第一条命令生成 `bin/Lila.OniDuplicants.zip`。第二条还会安装到本机，执行前先退出游戏。游戏不在默认 Steam 库时，可以传 `-GameDir` 或设置 `ONI_GAME_DIR`，指向包含 `OxygenNotIncluded.exe` 的目录。编译会引用本机程序集，发行包只带 MOD 自己的 DLL、清单和资源。
+4. 看到 `Packaged` 后，打开 `bin` 文件夹。里面的 **`Lila.OniDuplicants.zip`** 就是发行包。GitHub 下载的 ZIP 里是源码，不能直接装进游戏。
+5. 想先在本机试用，退出游戏后运行 `./build.ps1 -Install`。启用本地版时请停用工坊版。在测试存档里重选一次复制人，检查造型、名字和设置。
+
+如果提示找不到游戏，在 Steam 库右键《缺氧》，选择“管理 → 浏览本地文件”。复制包含 `OxygenNotIncluded.exe` 的文件夹路径，替换下方示例中的路径。
+
+```powershell
+./build.ps1 -GameDir 'D:\SteamLibrary\steamapps\common\OxygenNotIncluded'
+```
+
+## 上传到 Steam 创意工坊
+
+1. 右键发行包，选“全部解压”，每次都用空文件夹。打开后应直接看到 `mod.yaml`、`mod_info.yaml`、`Lila.OniDuplicants.dll`、`anim`、`portraits` 和两份 JSON 文件。若外面还有一层文件夹，继续点进去。
+2. 打开 Steam 库，在筛选器里勾选“工具”，搜索并启动 **Oxygen Not Included Uploader**。首次发布点 **Add**。更新已有作品时先核对名称和 File ID，再点 **Edit**。
+3. 在 **Update Data** 选第 1 步的文件夹。上传器会上传这个目录下的全部文件。不要选整个仓库、`bin`、游戏目录或 ZIP，也不要带上存档或录制工具。
+4. 在 **Update Preview Image** 选 [workshop/preview.png](../../workshop/preview.png)。在 **Update Details** 填写名称和简介，可参考[双语文案](../../workshop/description.txt)。按实际情况勾选 **Mod Type** 和 **DLC Compatibility**。发布自己的扩展版时，请明确标注差异、来源和作者。
+5. 确认路径、版权说明和标签后点 **Publish!**。等列表显示 **Published**，点 **View this mod on Steam Workshop** 核对封面、简介和可见性。新条目可能仅自己可见，需要公开时在工坊页面修改可见性。更新时只勾选要上传的部分。
+
+## 如何扩充角色
+
+增加角色需要修改源码。按现有顺序在 [Crew.Profiles](../../src/mod.cs)、[角色表](../../art/crew.json) 和[四语文案](../../resources/languages.json) 的末尾追加条目，保留旧角色的编号。为新人补齐脸、头发、服装及各个朝向，更新人数相关的测试、预览图和检查页布局，再按下节步骤生成资源并打包。设置里的候选占比只影响抽取概率。
 
 ## 改图与验证
 
@@ -65,6 +87,8 @@ npm test
 npm run check:motion
 ./build.ps1
 ```
+
+封面使用当前的角色立绘。运行 `npm run preview` 可重新生成 `workshop/preview.png`。调整人物站位请编辑 [workshop_preview.cjs](../../scripts/workshop_preview.cjs)。
 
 - 在 [art](../../art/) 改绘图源。`proportions.cjs` 控制脸型和五官位置，`faces.cjs`、`irises.cjs` 和 `hair.cjs` 负责表情、眼睛和头发。衣服、裙子和尾翼见 `outfits.cjs`、`dresses.cjs`。立绘只展示站姿。
 - [生成脚本](../../scripts/make_art.cjs) 在 `obj/spriter/catalog/` 生成部件与 SCML，再打包、裁透明边并按游戏单位校正锚点。提交改过的绘图源和生成结果。不要手修图集，也不要把中间 SCML 直接装进游戏。
@@ -85,3 +109,7 @@ dotnet build scripts/review/capture.csproj -c Release
 2. 加载副本后暂停，确保 11 人各有一名、都在画面中且穿着专属衣服。运行 `npm run review:request`。录制期间不要移动镜头、切档或解除暂停。
 3. 等待本机 `%LOCALAPPDATA%/Lila.OniDuplicants/review/complete.txt` 出现并确认日志中有 `Restored controllers`。运行 `npm run review:pack`，重新打开检查页核对结果。动作和帧数由 [plan.js](../../review/plan.js) 指定。
 4. 确认仍在暂停，正常退出游戏，移除临时 DLL。只提交审核过的 WebP 图表和页面源码。请勿上传游戏程序集、存档、个人配置和原始截图。
+
+## 署名与版权
+
+本模组使用 AI 辅助开发，开发署名为 **Codex GPT 6.3 Astra**。代码采用 [MIT 许可](../../LICENSE)。原角色形象版权归原作者 [ZipZipPipe（哔哩哔哩个人空间）](https://space.bilibili.com/4168597) 所有。未经原作者授权，禁止将这些形象用于商业用途。

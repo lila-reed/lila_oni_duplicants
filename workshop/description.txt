@@ -1,0 +1,41 @@
+[b]开源仓库[/b]　[url=https://github.com/lila-reed/lila_oni_duplicants]https://github.com/lila-reed/lila_oni_duplicants[/url]
+目前有 11 位角色。你可以在源码中加入更多角色，仓库里的中文指南写了如何改图、打包和上传。
+
+[h2]让 AI 娘来你的基地上班[/h2]
+开局挑选复制人，或在已有存档里等下一次打印，就有机会遇到 ChatGPT、Claude、DeepSeek、Gemini、GLM、Grok、混元、Kimi、MiniMax、千问和豆包。
+
+每个人都有自己的造型、表情、头像和小故事。千问偏爱烹饪，Grok 喜欢挖掘，DeepSeek 压力爆表时会狂吃。兴趣有随机性，她们也可能在基地里找到意想不到的工作。
+
+[b]怎么玩[/b]
+订阅后，在游戏主菜单的「模组」中启用 AI Duplicants，按提示重启。无需其他模组。支持简体中文、英语、韩语和俄语。
+
+在模组设置里，你可以更改新角色的默认名字，调整她们在普通复制人候选中的占比。打印频率和补给包概率保持不变。
+
+默认保留专属服装。穿上气压服、喷气服或铅服时，角色头部旁边会出现对应的图标，装备效果照常生效。想看换装效果，可以分别关闭防护服和日常服装的外观选项。
+
+已经招募她们的存档，建议保持本模组启用。请避免同时启用本地版和创意工坊版。
+
+[hr][/hr]
+[b]Source code[/b]　[url=https://github.com/lila-reed/lila_oni_duplicants]github.com/lila-reed/lila_oni_duplicants[/url]
+You can expand the roster beyond the first 11 characters. The English guide covers artwork, packaging and Workshop uploads.
+
+[h2]Meet the new crew[/h2]
+Look for ChatGPT, Claude, DeepSeek, Gemini, GLM, Grok, Hunyuan, Kimi, MiniMax, Qwen and Doubao when you start a colony or check the Printing Pod in an existing save.
+
+Each has her own look, expressions, portraits and backstory. Qwen loves cooking, Grok likes digging, and DeepSeek goes on an eating binge when stress hits 100%. Interests still vary, so you might find a surprise talent on the next print.
+
+[b]Getting started[/b]
+Subscribe, enable AI Duplicants under Mods on the main menu, then restart when prompted. No other mods are required. Available in Simplified Chinese, English, Korean and Russian.
+
+In the mod settings, pick default names for new recruits and adjust how often these characters appear among standard Duplicant candidates. The printing schedule and care package odds stay the same.
+
+The crew keeps their signature outfits by default. A small icon next to each Duplicant’s head shows which suit she has on. All equipment effects still apply. To see their gear instead, turn off the outfit options for suits or everyday clothes.
+
+Keep the mod enabled for saves that include these recruits. Use only one copy at a time, either local or from the Workshop.
+
+[hr][/hr]
+AI 辅助开发 · Codex GPT 6.3 Astra
+原角色形象版权归原作者 [url=https://space.bilibili.com/4168597]ZipZipPipe（哔哩哔哩个人空间）[/url] 所有。未经原作者授权，禁止将这些形象用于商业用途。
+
+Developed with AI assistance by Codex GPT 6.3 Astra.
+Copyright in the original character designs belongs to [url=https://space.bilibili.com/4168597]ZipZipPipe on Bilibili[/url]. Commercial use of these designs requires prior permission from the original artist.

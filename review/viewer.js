@@ -147,7 +147,7 @@ function showPin() {
 function translate() {
   language = $('language').selectedIndex;
   document.documentElement.lang = $('language').value;
-  document.title = text('title') + ' · Lila ONI Duplicants';
+  document.title = text('title') + ' · AI Duplicants';
   document.querySelectorAll('[data-ui]').forEach(n => n.textContent = text(n.dataset.ui));
   for (const [id, key] of Object.entries({ person: 'person', wipe: 'wipe', seek: 'frame', prev: 'prev', next: 'next', rate: 'speed' }))
     $(id).setAttribute('aria-label', text(key));
