@@ -331,6 +331,7 @@ namespace Lila.OniDuplicants
                 }
             }
 
+            Draw(Part("locks"), 0, 0, 121);
             Draw(head, 0, 0, 121);
             Draw(eyes, eye >= 0 && eye < eyes.numFrames ? eye : 0, 11.5f, 38.48f, 9.84f);
             Draw(lips, mouth >= 0 && mouth < lips.numFrames ? mouth : 0, 13.4f, 80.6f);

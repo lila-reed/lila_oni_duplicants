@@ -21,7 +21,8 @@ const poses = {
   tail: repeated(1, 0, -14, 368, 160),
   headshape: repeated(4, 6, -31, 376, 364),
   helmet: repeated(4, 6, -31, 376, 364),
-  resting: repeated(4, 6, -31, 376, 364),
+  // Front, profile and raised head. Rear views carry their hair on the crown.
+  locks: repeated(3, 6, -31, 376, 364),
   cheek: [
     [-27, 2, 52, 42],
     [20, 2, 52, 42],
@@ -92,7 +93,7 @@ const views = {
   headshape: '-188 -92 376 364',
   zraised: '-188 -92 376 364',
   helmet: '-188 -92 376 364',
-  resting: '-188 -92 376 364',
+  locks: '-188 -92 376 364',
   cheek: '-26 -21 52 42',
   eyes: '-80 -70 160 140',
   blink: '-80 -52 160 104',
@@ -113,7 +114,7 @@ function render(i, part, f) {
     case 'zbelt':
       return outfit(i, 'belt', f, { attachments: false, reversedZ: true });
     case 'zraised':
-      return locks(i, 3) + head(i, 3) + raisedFringe(i, true);
+      return head(i, 3) + raisedFringe(i, true);
     case 'hair':
     case 'zpin':
     case 'hat_hair':
@@ -128,13 +129,10 @@ function render(i, part, f) {
       const cap = '<clipPath id="liner"><ellipse cx="5" cy="38" rx="84" ry="83"/></clipPath>';
       return cap + '<g clip-path="url(#liner)">' + locks(i, f) + head(i, f) + crown + '</g>';
     }
+    case 'locks':
+      return locks(i, f);
     case 'headshape':
-    case 'resting': {
-      const rear = locks(i, f);
-      const lengths =
-        part === 'resting' ? '<g transform="translate(0 9) scale(1 .73)">' + rear + '</g>' : rear;
-      return lengths + head(i, f) + (f === 3 ? raisedFringe(i) : '');
-    }
+      return head(i, f) + (f === 3 ? raisedFringe(i) : '');
     case 'cheek':
       return cheek();
     case 'eyes':

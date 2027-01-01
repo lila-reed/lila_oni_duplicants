@@ -19,11 +19,10 @@ namespace Lila.OniDuplicants
         private readonly KAnim.Build atlas;
         private readonly int code;
         private readonly WearableAccessorizer wearer;
-        private readonly KAnim.Build.Symbol sleeve, upper, badges;
+        private readonly KAnim.Build.Symbol sleeve, upper, pelvis, badges;
         private readonly KBatchedAnimController controller;
         private readonly SymbolOverrideController swaps;
         private bool awaitingFirstFrame = true;
-        private bool resting;
         private bool checkRaisedHead;
         private enum EyePose { Normal, Chew, Rest, Interrupted, Stir }
         private EyePose eyePose;
@@ -39,6 +38,7 @@ namespace Lila.OniDuplicants
             atlas = Assets.GetAnim("lila_crew_kanim").GetData().build;
             wearer = controller.GetComponent<WearableAccessorizer>();
             sleeve = Part("arm_sleeve");
+            pelvis = Part("pelvis");
             upper = Part("arm_upper", true);
             badges = Part("equipment", true);
             Eyes = Part("eyes");
@@ -101,6 +101,7 @@ namespace Lila.OniDuplicants
             // Priority 0 is the same layer as Accessorizer. Outfits, suits and
             // speech still take precedence. Swapping to a vanilla dupe replaces it.
             swaps.AddSymbolOverride("snapto_headshape", look.Part("headshape"));
+            swaps.AddSymbolOverride(Motion.Locks, look.Part("locks"));
             swaps.AddSymbolOverride("snapto_cheek", look.Cheek, CheekLayer);
             swaps.AddSymbolOverride("snapto_eyes", look.Eyes);
             swaps.AddSymbolOverride("snapto_mouth", look.Mouth);
@@ -119,30 +120,36 @@ namespace Lila.OniDuplicants
         private static bool IsExtra(HashedString slot)
         {
             if (slot == "snapto_headshape" || slot == "snapto_eyes" || slot == "snapto_mouth" ||
-                slot == Motion.Tail || slot == Motion.Wings) return true;
+                slot == Motion.Tail || slot == Motion.Wings || slot == Motion.Locks) return true;
             foreach (var limb in Limbs) if (slot == limb) return true;
             return false;
         }
 
-        private static readonly KAnimHashedString[] Tucked = {
-            "snapto_hair", "snapto_hair_always", "snapto_hat_hair", Motion.Tail, Motion.Wings,
-            Motion.Shoulder, Motion.Cap, Motion.Badge
+        private static readonly KAnimHashedString[] HairLayers = {
+            "snapto_hair", "snapto_hair_always", "snapto_hat_hair", Motion.Locks
+        };
+        private static readonly KAnimHashedString[] OutfitLayers = {
+            Motion.Tail, Motion.Wings,
+            Motion.Shoulder, Motion.Cap, Motion.Mantle, Motion.Badge
         };
 
         private bool helmeted;
         private KAnim.Build.Symbol helmet;
 
-        private void ClearAttachments()
+        private void ClearAttachments(bool keepHair = false)
         {
             var group = KAnimBatchManager.Instance().GetBatchGroupData(controller.batchGroupID);
             var empty = new KAnim.Build.SymbolFrameInstance();
-            for (int n = 3; n < Tucked.Length; ++n)
-            {
-                var slot = group.GetSymbol(Tucked[n]);
-                if (slot == null) continue;
-                for (int i = 0; i < slot.numFrames; ++i)
-                    controller.SetSymbolOverride(slot.firstFrameIdx + i, ref empty);
-            }
+            foreach (var name in OutfitLayers) ClearLayer(group, name, ref empty);
+            if (!keepHair) ClearLayer(group, Motion.Locks, ref empty);
+        }
+
+        private void ClearLayer(KBatchGroupData group, KAnimHashedString name, ref KAnim.Build.SymbolFrameInstance empty)
+        {
+            var slot = group.GetSymbol(name);
+            if (slot == null) return;
+            for (int i = 0; i < slot.numFrames; ++i)
+                controller.SetSymbolOverride(slot.firstFrameIdx + i, ref empty);
         }
 
         private void FitOutfit()
@@ -156,7 +163,7 @@ namespace Lila.OniDuplicants
             var source = manager.GetBatchGroupData(atlas.batchTag);
             var empty = new KAnim.Build.SymbolFrameInstance { buildImageIdx = index };
 
-            void MoveArm(KAnimHashedString original, KAnimHashedString adjusted, KAnim.Build.Symbol art)
+            void MovePart(KAnimHashedString original, KAnimHashedString adjusted, KAnim.Build.Symbol art)
             {
                 var from = group.GetSymbol(original);
                 var to = group.GetSymbol(adjusted);
@@ -167,8 +174,9 @@ namespace Lila.OniDuplicants
                     art.firstFrameIdx, art.numFrames);
             }
 
-            MoveArm("arm_upper", Motion.Shoulder, upper);
-            MoveArm("arm_sleeve", Motion.Cap, sleeve);
+            MovePart("arm_upper", Motion.Shoulder, upper);
+            MovePart("arm_sleeve", Motion.Cap, sleeve);
+            MovePart("pelvis", Motion.Mantle, pelvis);
             int variant = SuitDisplay.Badge(wearer);
             if (variant < 0) controller.SetSymbolOverride(marker.firstFrameIdx, ref empty);
             else controller.SetSymbolOverrides(marker.firstFrameIdx, 1, index, source,
@@ -212,13 +220,8 @@ namespace Lila.OniDuplicants
             // The gathered style contains both hair layers. Clear their normal
             // art for this submission only. Untouched suit symbols own the visor.
             var empty = new KAnim.Build.SymbolFrameInstance { buildImageIdx = index };
-            foreach (var slot in Tucked)
-            {
-                var target = group.GetSymbol(slot);
-                if (target == null) continue;
-                for (int n = 0; n < target.numFrames; ++n)
-                    controller.SetSymbolOverride(target.firstFrameIdx + n, ref empty);
-            }
+            foreach (var name in HairLayers) ClearLayer(group, name, ref empty);
+            foreach (var name in OutfitLayers) ClearLayer(group, name, ref empty);
         }
         internal static int Style(KBatchedAnimController controller)
         {
@@ -237,18 +240,10 @@ namespace Lila.OniDuplicants
                 controller.SetDirty();
             }
 
-            // Tuck long hair against the mattress without moving the face or hands.
             string file = anim?.animFile?.name;
             checkRaisedHead = file != null &&
                 (file.StartsWith("anim_react_morning_stretch", StringComparison.Ordinal) ||
                  IsEating(file));
-            bool next = file != null && (file.StartsWith("anim_sleep_bed", StringComparison.Ordinal) ||
-                                         file.StartsWith("anim_sleep_floor", StringComparison.Ordinal));
-            if (next != resting)
-            {
-                resting = next;
-                swaps.AddSymbolOverride("snapto_headshape", Part(resting ? "resting" : "headshape"));
-            }
             var pose = GetEyePose(anim);
             if (pose == eyePose) return;
             eyePose = pose;
@@ -468,7 +463,7 @@ namespace Lila.OniDuplicants
                     }
                     // Ordinary clothing keeps its own sleeves, but still needs
                     // the hand in front of long hair and the rear locks outside.
-                    else look.ClearAttachments();
+                    else look.ClearAttachments(keepHair: true);
                     return;
                 }
                 look.FitOutfit();

@@ -95,7 +95,7 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
   assert.equal(b.toString('ascii', 0, 4), 'BILD');
   assert.equal(b.readInt32LE(4), 10);
   assert.equal(b.readInt32LE(8), 243);
-  assert.equal(b.readInt32LE(12), 3462);
+  assert.equal(b.readInt32LE(12), 3451);
   const expected = new Map();
   for (let i = 0; i < 11; i++) {
     for (const [part, n] of Object.entries({
@@ -105,7 +105,7 @@ test('U60 build symbols, frame indices and atlas bounds', async () => {
       ...([0, 2, 3, 4].includes(i) ? { tail: 1 } : {}),
       headshape: 4,
       helmet: 4,
-      resting: 4,
+      locks: 3,
       cheek: 2,
       mouth: 55,
       meal: 7,
@@ -473,7 +473,7 @@ test('packed head layers retain every painted pixel at the correct pivot', async
     .toBuffer({ resolveWithObject: true });
   const art = new Map();
   for (let i = 0; i < 11; i++)
-    for (let part of ['eyes', 'blink', 'mouth', 'profile_mouth', 'headshape', 'hair', 'hat_hair', 'resting', 'helmet', 'cheek'])
+    for (let part of ['eyes', 'blink', 'mouth', 'profile_mouth', 'headshape', 'hair', 'hat_hair', 'locks', 'helmet', 'cheek'])
       art.set(hash(part + '_' + (i + 817100)), part);
   const { density } = require('./poses.cjs');
   const { svg, at } = require('../art/costumes.cjs');
@@ -495,7 +495,7 @@ test('packed head layers retain every painted pixel at the correct pivot', async
       const rect = [x, y, r, t].join(',');
       const expectedPose =
         (part === 'eyes' && ([0, 28].includes(i) || i >= 46)) ||
-        part === 'hair' || (part === 'headshape' && i === 3);
+        part === 'hair' || part === 'locks' || part === 'headshape';
       if (boundsSeen.has(rect) && !expectedPose) continue;
       boundsSeen.add(rect);
       let pixels = 0,
@@ -527,7 +527,7 @@ test('packed head layers retain every painted pixel at the correct pivot', async
                   376,
                   364,
                   '-188 -92 376 364',
-                  locks(character, 3) + head(character, 3) + raisedFringe(character),
+                  part === 'locks' ? locks(character, [0, 2, 3][i]) : head(character, i) + (i === 3 ? raisedFringe(character) : ''),
                 ];
         const W = Math.round(w * density[part]),
           H = Math.round(h * density[part]);
@@ -551,7 +551,7 @@ test('packed head layers retain every painted pixel at the correct pivot', async
       }
     }
   }
-  assert.equal(checked, 11 * (6 + eyeCorrections.length));
+  assert.equal(checked, 11 * (12 + eyeCorrections.length));
 });
 
 test('front eyes and blinks stay level in the U60 head plane', async () => {

@@ -47,6 +47,7 @@ globalThis.reviewGroups = [
   {
     labels: ["表情与手势", "Gestures", "표정과 몸짓", "Эмоции и жесты"],
     clips: [
+      clipEntry('breathe', 'anim_emotes_default/breathe_loop', 26, '恢复呼吸', 'Catch breath', '숨 고르기', 'Отдышаться'),
       clipEntry('like', 'anim_react_thumbsup/react', 68, '点赞', 'Thumbs up', '엄지 척', 'Класс!'),
       clipEntry('wave', 'anim_react_wave/react', 63, '挥手', 'Wave', '손 흔들기', 'Приветствие'),
       clipEntry('dance', 'anim_interacts_phonobox_dancetwo/working_loop', 30, '跳舞', 'Dance', '춤추기', 'Танец'),

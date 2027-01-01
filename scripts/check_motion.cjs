@@ -19,6 +19,11 @@ const table = {
   salt_pre: 124, salt_loop: 28, salt_pst: 27, salt_hat_pre: 155, salt_hat_loop: 28, salt_hat_pst: 51,
 };
 const clips = {
+  anim_emotes_default: {
+    breathe_pre: 10, breathe_loop: 26, breathe_pst: 15,
+    ladder_breathe_pre: 20, ladder_breathe_loop: 22, ladder_breathe_pst: 15, swim_breathe_loop: 37,
+  },
+  anim_interacts_rockrefinery: { working_pre: 36, working_loop: 74, working_pst: 36, working_pst_complete: 56 },
   anim_idles_default: { idle_default: 41, ladder_idle: 40 },
   anim_loco_walk: { floor_floor_1_0_pre: 6, floor_floor_1_0_loop: 36 },
   anim_loco_new: {
@@ -108,6 +113,15 @@ function findAnim(archive, name) {
 
 function angleFor(file, name, f, eye, socket, head) {
   let id;
+  if (file === 'anim_emotes_default' && name.includes('breathe_')) {
+    const [a, b, c, d] = socket;
+    const slope = (a * head[1] - b * head[0]) / (d * head[0] - c * head[1]);
+    const angle = Math.atan(slope) - eyeTilt * Math.PI / 180;
+    assert.ok(Math.abs(angle) <= .15, name + ' breathing correction range');
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    socket.splice(0, 4, a * cos + c * sin, b * cos + d * sin, c * cos - a * sin, d * cos - b * sin);
+    return eyeTilt;
+  }
   if (file.startsWith('anim_eat_') && eye === 8) id = 0;
   const biting = file.startsWith('anim_eat_') && name.endsWith('_pre') && eye === 0;
   const sleeping = file === 'anim_sleep_bed' &&
@@ -172,8 +186,12 @@ function checkFace(label, head, face, eye, mouth, shape, cheeks, hair) {
     const [x, y] = inFace(head, mouth, 15, 5.2);
     const a = (eyeTilt * Math.PI) / 180;
     const [u, v] = inFace(head, eye, -4 - 20 * Math.cos(a) + Math.sin(a), 36 - 20 * Math.sin(a) - Math.cos(a));
-    assert.equal(shape, 0);
-    assert.ok(x - u > 12 && x - u < 15 && y - v > 13 && y - v < 17, label + ' side lip');
+    if (label.startsWith('anim_emotes_default/ladder_breathe') && shape === 3) {
+      assert.ok(Math.abs(x - u - 15.81) < .1 && Math.abs(y - v - 11.92) < .1, label + ' open lips');
+    } else {
+      assert.equal(shape, 0);
+      assert.ok(x - u > 12 && x - u < 15 && y - v > 13 && y - v < 17, label + ' side lip');
+    }
     checks.profile++;
   }
   if (face === 3) {
@@ -274,8 +292,8 @@ const data = fs.readFileSync(path.join(root, 'OxygenNotIncluded_Data', 'sharedas
 const rows = Object.entries(clips).flatMap(([file, wanted]) => checkFile(file, wanted, findAnim(data, file)));
 console.table(rows);
 const sum = (key) => rows.reduce((n, row) => n + row[key], 0);
-assert.equal(sum('frames'), 4358);
-assert.equal(sum('binocular'), 3816);
-assert.deepEqual(checks, { profile: 193, raised: 263, bite: 231, chew: 479, cheeks: 958 });
+assert.equal(sum('frames'), 4705);
+assert.equal(sum('binocular'), 4106);
+assert.deepEqual(checks, { profile: 250, raised: 263, bite: 231, chew: 479, cheeks: 958 });
 console.log(checks);
 console.log(rows.length, 'clips,', sum('frames'), 'frames,', sum('binocular'), 'paired-eye transforms');

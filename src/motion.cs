@@ -15,14 +15,14 @@ namespace Lila.OniDuplicants
     // all continue to use the original indices.
     internal static class Motion
     {
-        internal const string Tail = "lila_tail", Wings = "lila_wings";
+        internal const string Tail = "lila_tail", Wings = "lila_wings", Locks = "lila_locks", Mantle = "lila_mantle";
         internal const string Badge = "lila_badge", Shoulder = "lila_shoulder", Cap = "lila_sleeve";
         private static readonly KAnimHashedString Torso = "torso", Belt = "belt", Pelvis = "pelvis",
             Head = "snapto_headshape", Lips = "snapto_mouth", Eyes = "snapto_eyes",
             Hair = "snapto_hair", Hat = "snapto_hat", HatHair = "snapto_hat_hair", Always = "snapto_hair_always",
             Upper = "arm_upper", Sleeve = "arm_sleeve", Lower = "arm_lower", ShortSleeve = "arm_lower_sleeve",
             Hand = "hand_paint", Cuff = "cuff", Plume = Tail, Feathers = Wings,
-            Marker = Badge, ArmPin = Shoulder, SleevePin = Cap;
+            Marker = Badge, ArmPin = Shoulder, SleevePin = Cap, Cascade = Locks, HipPin = Mantle;
 
         private sealed class Table
         {
@@ -30,13 +30,14 @@ namespace Lila.OniDuplicants
         }
         private static readonly Dictionary<HashedString, Table> Tables = new Dictionary<HashedString, Table>();
 
-        private static void Slot(KBatchGroupData data, KAnimHashedString name, KAnim.Build.Symbol source = null)
+        private static void Slot(KBatchGroupData data, KAnimHashedString name, KAnim.Build.Symbol source = null,
+            int slots = 1)
         {
             int start = data.symbolFrameInstances.Count, index = data.GetSymbolCount();
-            int count = source?.numFrames ?? 1;
-            var lookup = new int[source?.frameLookup.Length ?? 1];
+            int count = source?.numFrames ?? slots;
+            var lookup = new int[source?.frameLookup.Length ?? slots];
             for (int i = 0; i < lookup.Length; i++)
-                lookup[i] = source == null ? start : source.frameLookup[i] < 0 ? -1 :
+                lookup[i] = source == null ? start + i : source.frameLookup[i] < 0 ? -1 :
                     start + source.frameLookup[i] - source.firstFrameIdx;
             data.AddBuildSymbol(new KAnim.Build.Symbol
             {
@@ -82,7 +83,7 @@ namespace Lila.OniDuplicants
             private static void Postfix(KBatchGroupData data)
             {
                 if (data.animFrames.Count < 1000 || data.GetSymbol(Torso) == null || data.GetSymbol(Hair) == null ||
-                    data.GetSymbol(Sleeve) == null || data.GetSymbol(Plume) != null) return;
+                    data.GetSymbol(Sleeve) == null || data.GetSymbol(Pelvis) == null || data.GetSymbol(Plume) != null) return;
                 var frames = data.animFrames;
                 var elements = data.frameElements;
                 int count = frames.Count, cursor = 0, extra = 0, maxExtra = 0;
@@ -93,7 +94,7 @@ namespace Lila.OniDuplicants
                 {
                     var f = frames[i];
                     if (f.firstElementIdx != cursor) return;
-                    int add = 3;
+                    int add = 5;
                     for (int j = 0; j < f.numElements; j++)
                     {
                         var id = elements[cursor++].symbol;
@@ -106,6 +107,8 @@ namespace Lila.OniDuplicants
                 }
                 if (cursor != elements.Count) return;
                 Slot(data, Feathers);
+                Slot(data, Cascade, slots: 3);
+                Slot(data, HipPin, data.GetSymbol(Pelvis));
                 Slot(data, Plume);
                 Slot(data, Marker);
                 Slot(data, ArmPin, data.GetSymbol(Upper));
@@ -121,11 +124,32 @@ namespace Lila.OniDuplicants
                 {
                     var f = frames[i];
                     elements[--dest] = new LayerPart { symbol = Plume };
+                    int mantle = --dest;
+                    elements[mantle] = new LayerPart { symbol = HipPin };
+                    int locks = --dest;
+                    elements[locks] = new LayerPart { symbol = Cascade };
                     elements[--dest] = new LayerPart { symbol = Feathers };
                     for (int j = f.numElements - 1; j >= 0; --j)
                     {
                         var original = elements[f.firstElementIdx + j];
                         elements[--dest] = original;
+                        // The custom pelvis drawing fills the gap between the
+                        // long locks. Keep it behind both arms, even on turns.
+                        if (original.symbol == Pelvis)
+                        {
+                            var mass = original;
+                            mass.symbol = HipPin;
+                            elements[mantle] = mass;
+                        }
+                        // Copy even head-only poses. The rear view already has
+                        // its own long hair on the crown, above the clothing.
+                        if (original.symbol == Head && original.frame != 1 && (uint)original.frame <= 3)
+                        {
+                            var hair = original;
+                            hair.symbol = Cascade;
+                            hair.frame = original.frame == 0 ? 0 : original.frame - 1;
+                            elements[locks] = hair;
+                        }
                         if (original.symbol != Sleeve && original.symbol != Upper) continue;
                         original.symbol = original.symbol == Sleeve ? SleevePin : ArmPin;
                         elements[--dest] = original;
@@ -145,21 +169,29 @@ namespace Lila.OniDuplicants
                     bool idle = file.StartsWith("anim_idle", StringComparison.Ordinal);
                     bool pole = file.Contains("firepole");
                     bool sleeping = file.Contains("sleep");
+                    bool breathing = file.StartsWith("anim_emotes_default", StringComparison.Ordinal) &&
+                        anim.name.Contains("breathe_");
+                    bool tuck = file.StartsWith("anim_sleep_bed", StringComparison.Ordinal) ||
+                        file.StartsWith("anim_sleep_floor", StringComparison.Ordinal);
                     bool portal = file.Contains("warp_portal");
-                    bool soft = idle || gesture || file.Contains("sleep") || file.Contains("stretch") ||
+                    bool soft = idle || gesture || sleeping || file.Contains("stretch") ||
                         file.Contains("fall") || file.Contains("portal") || file.Contains("teleport") || file.Contains("loco_new");
                     for (int n = 0; n < anim.numFrames; ++n)
                     {
                         int idx = anim.firstFrameIdx + n;
                         if ((uint)idx >= count) break;
                         var f = frames[idx];
-                        int end = f.firstElementIdx + f.numElements - 2;
+                        int end = f.firstElementIdx + f.numElements - 4;
                         LayerPart torso = default;
                         bool rear = false, raised = false, hasHead = false;
+                        bool fringe = false, covered = false;
                         Matrix2x3 face = default;
                         for (int j = f.firstElementIdx; j < end; ++j)
                         {
                             var e = elements[j];
+                            if (e.symbol == Hair || e.symbol == HatHair || e.symbol == Always) fringe = true;
+                            if (fringe && torso.symbol != Torso && (e.symbol == Hand || e.symbol == Lower))
+                                covered = true;
                             if (e.symbol == Torso) torso = e;
                             if (e.symbol == Head)
                             {
@@ -203,13 +235,13 @@ namespace Lila.OniDuplicants
                         float wingSize = lying || sleeping ? .56f : folded ? .65f : rear ? .88f : 1f;
                         var tail = PlaceTail(torso, tailSize, lean, swing, idle);
                         var wings = PlaceWings(torso, wingSize, lean, Mathf.Sin(phase + .94f));
+                        // Smaller indices are in front. Native hands, props, face
+                        // and torso all precede the wings, then long hair and tail.
                         elements[end] = wings;
-                        elements[end + 1] = tail;
-                        if (!rear && !soft && !raised && !pole)
-                        {
-                            LiftWings(elements, f.firstElementIdx, end);
-                            continue;
-                        }
+                        var locks = elements[end + 1];
+                        var mantle = elements[end + 2];
+                        elements[end + 3] = tail;
+                        if (!rear && !soft && !raised && !pole && !covered && !breathing) continue;
                         scratch.Clear();
                         for (int j = f.firstElementIdx; j < end; ++j)
                         {
@@ -219,6 +251,8 @@ namespace Lila.OniDuplicants
                             if (raised && (e.symbol == Hair || e.symbol == HatHair || e.symbol == Always || e.symbol == Eyes)) continue;
                             if (emerging && e.symbol == Pelvis) continue;
                             if (lying && e.symbol == Head) e.transform = face;
+                            if (breathing && e.symbol == Eyes && e.frame < 28)
+                                e.transform = LevelEyes(e.transform, face);
                             if (raised && e.symbol == Lips && (lying || e.frame != 17))
                             {
                                 e.transform = face;
@@ -230,20 +264,37 @@ namespace Lila.OniDuplicants
                             {
                                 float delay = (.37f * lean - .083f * Mathf.Sin(phase - 1.6f));
                                 e.transform = Local(e.transform, 0, -43, 1, 1 - .028f * swing, delay, 0);
+                                if (e.symbol == Pelvis) mantle.transform = e.transform;
                             }
                             scratch.Add(e);
                         }
-                        if (lying) BringFaceForward(scratch);
-                        else if (rear) BringForward(scratch, true);
-                        else if (gesture || idle) BringForward(scratch, false);
-                        if (emerging) wings.multAlpha = tail.multAlpha = 0;
-                        scratch.Add(wings);
-                        scratch.Add(tail);
-                        if (!rear)
+                        if (lying)
                         {
-                            LiftWings(elements, f.firstElementIdx, end);
-                            if (!lying) LiftWings(scratch, 0, scratch.Count - 2);
+                            BringFaceForward(scratch);
+                            locks.transform = face;
                         }
+                        else if (rear || gesture || idle || covered)
+                            BringArmsForward(scratch, rear, !rear && (gesture || idle));
+                        if (breathing && hasHead && !rear && torso.frame == 4)
+                        {
+                            // As the neck bends, tuck the top of the hip-anchored
+                            // hair under the head. Keep the ends on the hips.
+                            var m = mantle.transform;
+                            m.m01 -= Mathf.Clamp(face.m02 - m.m02 + 100 * m.m01, -46, 46) / 157;
+                            m.m11 -= Mathf.Clamp(face.m12 - m.m12 + 100 * m.m11, 0, 50) / 157;
+                            mantle.transform = m;
+                        }
+                        if (tuck)
+                        {
+                            // Compress around the hairline, not the neck pivot.
+                            locks.transform = Local(locks.transform, 0, -121, 1, .73f, 0, 0);
+                            Shift(ref locks.transform, face, 0, 9);
+                        }
+                        if (emerging) wings.multAlpha = mantle.multAlpha = tail.multAlpha = 0;
+                        scratch.Add(wings);
+                        scratch.Add(locks);
+                        scratch.Add(mantle);
+                        scratch.Add(tail);
                         table.pose[idx] = Append(data, f, scratch);
                     }
                 }
@@ -318,33 +369,50 @@ namespace Lila.OniDuplicants
             return data.animFrames.Count - 1;
         }
 
-        // The face and the rear locks share one head image. Keep the wing
-        // tips above that image, beneath the bangs and foreground hands.
-        private static void LiftWings(List<LayerPart> parts, int start, int wing)
+        // The breathing animation squashes the eye pin more than the head.
+        // Rotate the artwork around its centre without replacing the expression.
+        private static Matrix2x3 LevelEyes(Matrix2x3 eye, Matrix2x3 face)
         {
-            var item = parts[wing];
-            for (int i = wing - 1; i >= start; --i)
-            {
-                if (parts[i].symbol != Head) continue;
-                for (int j = wing; j > i; --j) parts[j] = parts[j - 1];
-                parts[i] = item;
-                break;
-            }
+            float y = face.m00 * eye.m11 - face.m10 * eye.m01;
+            if (Mathf.Abs(y) < .0001f) return eye;
+            float angle = Mathf.Atan((face.m10 * eye.m00 - face.m00 * eye.m10) / y) - 9.84f * Mathf.Deg2Rad;
+            if (Mathf.Abs(angle) > .15f) return eye;
+            float c = Mathf.Cos(angle), s = Mathf.Sin(angle);
+            return Local(eye, -4, 36, c, c, -s, s);
         }
 
-        private static void BringForward(List<LayerPart> parts, bool rear)
+        private static void BringArmsForward(List<LayerPart> parts, bool rear, bool both)
         {
-            // Stable partition, keeping fingers in front of cuffs and hats above hair.
-            // The first slot is reserved for the equipment icon.
+            // Keep the near arm above the rear hair, leaving the far arm
+            // behind the torso. Preserve the order within each group.
             int front = 1;
-            for (int i = 1; i < parts.Count; ++i)
+            if (!rear && !both)
+            {
+                // Do not disturb a tool or grip already in front of the fringe.
+                while (front < parts.Count)
+                {
+                    var id = parts[front].symbol;
+                    if (id == Hair || id == HatHair || id == Always) break;
+                    ++front;
+                }
+            }
+            for (int i = front; i < parts.Count; ++i)
             {
                 var e = parts[i];
                 var s = e.symbol;
-                if (rear ? (s != Hat && s != Hair && s != HatHair && s != Always)
-                         : (s != Hand && s != Cuff && s != ShortSleeve && s != Lower && s != Sleeve && s != Upper &&
-                            s != ArmPin && s != SleevePin))
+                if (!both && s == Torso) break;
+                // In a back view the sleeve seam starts under the hair.
+                if (s != Hand && s != Cuff && s != ShortSleeve && s != Lower &&
+                    (rear || (s != Sleeve && s != Upper && s != ArmPin && s != SleevePin)))
                     continue;
+                if (i != front) { parts.RemoveAt(i); parts.Insert(front, e); }
+                front++;
+            }
+            if (!rear) return;
+            for (int i = front; i < parts.Count; ++i)
+            {
+                var e = parts[i];
+                if (e.symbol != Hat && e.symbol != Hair && e.symbol != HatHair && e.symbol != Always) continue;
                 if (i != front) { parts.RemoveAt(i); parts.Insert(front, e); }
                 front++;
             }

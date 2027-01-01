@@ -18,6 +18,7 @@ const eyeCorrections = [
   [4, 27.97],
 ];
 const slots = {
+  locks: [0, 2, 3],
   torso: [0, 1, 2, 3, 4, 5, 10, 11, 12, 20, 21, 22, 23, 24, 26],
   belt: clothes,
   zbelt: clothes,
@@ -39,7 +40,7 @@ const density = {
   zbelt: 1.05,
   torso: 1,
   neck: 1,
-  resting: 0.84,
+  locks: 1.07,
   headshape: 1.07,
   zraised: 1.07,
   hair: 1.18,
